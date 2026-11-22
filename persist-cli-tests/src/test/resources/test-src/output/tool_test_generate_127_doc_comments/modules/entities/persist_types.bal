@@ -51,6 +51,7 @@ public type Employee record {|
     }
     string name;
     int age;
+    # The key of the related 'Department'.
     string departmentId;
 |};
 
@@ -64,6 +65,7 @@ public type EmployeeOptionalized record {|
     }
     string name?;
     int age?;
+    # The key of the related 'Department'.
     string departmentId?;
 |};
 
@@ -82,6 +84,7 @@ public type EmployeeInsert record {|
     # The employee's full name
     string name;
     int age;
+    # The key of the related 'Department'.
     string departmentId;
 |};
 
@@ -93,6 +96,7 @@ public type EmployeeUpdate record {|
     }
     string name?;
     int age?;
+    # The key of the related 'Department'.
     string departmentId?;
 |};
 
