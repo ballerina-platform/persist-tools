@@ -54,6 +54,24 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "Document");
         }
+        if fields is string[] {
+            stream<DocumentOptionalized, persist:Error?> rows = self.persistClient->/documents(
+                dataservice:toTargetType(dataserviceDocumentEntity, fields, DocumentOptionalized),
+                whereClause = query.whereClause, orderByClause = query.orderByClause,
+                limitClause = query.limitClause, offsetClause = query.offsetClause
+            );
+            map<anydata>[]|persist:Error partials = from DocumentOptionalized item in rows
+                select dataservice:toPartial(item, dataserviceDocumentEntity, fields);
+            if partials is persist:Error {
+                return dsHttp:toListError(partials, "Document");
+            }
+            boolean hasMore = dataservice:trimToPage(partials, query);
+            DocumentPartial[]|error converted = partials.cloneWithType();
+            if converted is error {
+                return dsHttp:toListError(converted, "Document");
+            }
+            return <DocumentPartialList>{items: converted, hasMore};
+        }
         stream<Document, persist:Error?> rows = self.persistClient->/documents(Document,
             whereClause = query.whereClause, orderByClause = query.orderByClause,
             limitClause = query.limitClause, offsetClause = query.offsetClause
@@ -64,16 +82,6 @@ service http:InterceptableService /api on dataserviceListener {
             return dsHttp:toListError(items, "Document");
         }
         boolean hasMore = dataservice:trimToPage(items, query);
-        if fields is string[] {
-            DocumentPayload[] sources = items;
-            map<anydata>[] partials = from DocumentPayload item in sources
-                select dataservice:selectFields(item, dataserviceDocumentEntity, fields);
-            DocumentPartial[]|error converted = partials.cloneWithType();
-            if converted is error {
-                return dsHttp:toListError(converted, "Document");
-            }
-            return <DocumentPartialList>{items: converted, hasMore};
-        }
         return <DocumentList>{items, hasMore};
     }
 
@@ -89,18 +97,23 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "Document");
         }
-        Document|persist:Error item = self.persistClient->/documents/[id];
-        if item is persist:Error {
-            return dsHttp:toGetError(item, "Document", [id]);
-        }
         if fields is string[] {
-            DocumentPayload itemPayload = transformDocumentToPayload(item);
-            map<anydata> partial = dataservice:selectFields(itemPayload, dataserviceDocumentEntity, fields);
+            DocumentOptionalized|persist:Error item = self.persistClient->/documents/[id](
+                dataservice:toTargetType(dataserviceDocumentEntity, fields, DocumentOptionalized)
+            );
+            if item is persist:Error {
+                return dsHttp:toGetError(item, "Document", [id]);
+            }
+            map<anydata> partial = dataservice:toPartial(item, dataserviceDocumentEntity, fields);
             DocumentPartial|error converted = partial.cloneWithType();
             if converted is error {
                 return dsHttp:toGetError(converted, "Document", [id]);
             }
             return converted;
+        }
+        Document|persist:Error item = self.persistClient->/documents/[id];
+        if item is persist:Error {
+            return dsHttp:toGetError(item, "Document", [id]);
         }
         return transformDocumentToPayload(item);
     }
@@ -221,6 +234,24 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "Holiday");
         }
+        if fields is string[] {
+            stream<HolidayOptionalized, persist:Error?> rows = self.persistClient->/holidays(
+                dataservice:toTargetType(dataserviceHolidayEntity, fields, HolidayOptionalized),
+                whereClause = query.whereClause, orderByClause = query.orderByClause,
+                limitClause = query.limitClause, offsetClause = query.offsetClause
+            );
+            map<anydata>[]|persist:Error partials = from HolidayOptionalized item in rows
+                select dataservice:toPartial(item, dataserviceHolidayEntity, fields);
+            if partials is persist:Error {
+                return dsHttp:toListError(partials, "Holiday");
+            }
+            boolean hasMore = dataservice:trimToPage(partials, query);
+            HolidayPartial[]|error converted = partials.cloneWithType();
+            if converted is error {
+                return dsHttp:toListError(converted, "Holiday");
+            }
+            return <HolidayPartialList>{items: converted, hasMore};
+        }
         stream<Holiday, persist:Error?> rows = self.persistClient->/holidays(Holiday,
             whereClause = query.whereClause, orderByClause = query.orderByClause,
             limitClause = query.limitClause, offsetClause = query.offsetClause
@@ -231,16 +262,6 @@ service http:InterceptableService /api on dataserviceListener {
             return dsHttp:toListError(items, "Holiday");
         }
         boolean hasMore = dataservice:trimToPage(items, query);
-        if fields is string[] {
-            HolidayPayload[] sources = items;
-            map<anydata>[] partials = from HolidayPayload item in sources
-                select dataservice:selectFields(item, dataserviceHolidayEntity, fields);
-            HolidayPartial[]|error converted = partials.cloneWithType();
-            if converted is error {
-                return dsHttp:toListError(converted, "Holiday");
-            }
-            return <HolidayPartialList>{items: converted, hasMore};
-        }
         return <HolidayList>{items, hasMore};
     }
 
@@ -256,18 +277,23 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "Holiday");
         }
-        Holiday|persist:Error item = self.persistClient->/holidays/[id];
-        if item is persist:Error {
-            return dsHttp:toGetError(item, "Holiday", [id]);
-        }
         if fields is string[] {
-            HolidayPayload itemPayload = transformHolidayToPayload(item);
-            map<anydata> partial = dataservice:selectFields(itemPayload, dataserviceHolidayEntity, fields);
+            HolidayOptionalized|persist:Error item = self.persistClient->/holidays/[id](
+                dataservice:toTargetType(dataserviceHolidayEntity, fields, HolidayOptionalized)
+            );
+            if item is persist:Error {
+                return dsHttp:toGetError(item, "Holiday", [id]);
+            }
+            map<anydata> partial = dataservice:toPartial(item, dataserviceHolidayEntity, fields);
             HolidayPartial|error converted = partial.cloneWithType();
             if converted is error {
                 return dsHttp:toGetError(converted, "Holiday", [id]);
             }
             return converted;
+        }
+        Holiday|persist:Error item = self.persistClient->/holidays/[id];
+        if item is persist:Error {
+            return dsHttp:toGetError(item, "Holiday", [id]);
         }
         return transformHolidayToPayload(item);
     }

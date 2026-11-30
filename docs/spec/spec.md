@@ -3,7 +3,7 @@
 _Owners_: @daneshk @sahanHe @TharmiganK  
 _Reviewers_: @daneshk  
 _Created_: 2022/07/26  
-_Updated_: 2026/11/18  
+_Updated_: 2026/11/30  
 _Edition_: Swan Lake
 
 ## Introduction
@@ -352,7 +352,7 @@ The generated client calls the native code of its datastore's persist package. T
 [[platform.java25.dependency]]
 groupId = "io.ballerina.stdlib"
 artifactId = "persist.sql-native"
-version = "1.8.0"
+version = "1.9.0"
 ```
 
 1. When a test datastore is given and it uses a different artifact, the tool adds a second entry for it.
@@ -712,7 +712,7 @@ Each exposed entity gets up to six operations, plus a get related per relation. 
 - **Envelope:** get many and create many return `<Entity>List`, a record with `items` and `hasMore` fields, rather than an array. `hasMore` tells whether records exist after the page; create many sets it to `false`.
 - **Atomic creates:** the insert and the read-back run in one Ballerina `transaction`, so a create many with one failing record creates none, and a created record that cannot be read back is an internal error that creates nothing. The records are read back with `dataservice:toKeysQuery` and put in the order of the request with `dataservice:orderByKeys`.
 - **Update not read back:** when `put` returns `persist:ReadBackError`, the update is saved, so patch returns no record and the error is logged. `dsHttp:toUpdateError` answers it with `204`, so patch declares `http:NoContent` also when the entity allows `read`.
-- **Persist client:** get many passes `offsetClause`, so the service needs `ballerinax/persist.sql` 1.8.0 or later.
+- **Persist client:** get many passes `offsetClause`, and a read with `fields` passes a target type built at run time, so the service needs `ballerinax/persist.sql` 1.9.0 or later and `ballerina/dataservice` 0.1.1 or later.
 - **Create size:** a create holds at most `dataserviceConfig.maxPageSize` records, checked with `dataservice:checkCreateSize`.
 - **Reserved:** path segments starting with `$`, such as `$count`, are reserved for later query and metadata operations.
 - **Datastores:** the service is generated only for the SQL datastores, because its queries run in the database through the SQL client.
@@ -808,7 +808,7 @@ resource function get employees/[int id](string[]? fields = ())
 
 - **Filter type:** `<Entity>Filter` has one optional field per field that callers can see, except `byte[]` fields and a field whose name starts with `$`: such keys are reserved for joining conditions. Each is a closed record of the operators the field's type allows: `eq`, `ne` and `anyOf` on every type; `lt`, `lte`, `gt` and `gte` except on `boolean` and enum fields; `contains` and `startsWith` on `string` fields; and `isNull` on nullable fields. Values have the field's wire type, so a date is a string.
 - **Query:** the resource passes the options and the entity description to `dataservice:toQuery`, which validates them and returns the clauses for the persist client. The page is read with one row more than `size`, and `dataservice:trimToPage` removes that row and gives `hasMore`.
-- **Fields:** with `fields`, a record is returned as `<Entity>Partial`, whose key fields are required and whose other fields are optional, and a page as `<Entity>PartialList`. Each record is read in full, converted to its wire type and narrowed with `dataservice:selectFields`. `dataservice:checkFields` validates the names first.
+- **Fields:** with `fields`, a record is returned as `<Entity>Partial`, whose key fields are required and whose other fields are optional, and a page as `<Entity>PartialList`. `dataservice:checkFields` validates the names first. The records are then read with the persist target type that `dataservice:toTargetType` builds, so only the key fields, the named fields and the to-one relations that `fields` names are read from the database, and `dataservice:toPartial` converts each record to its narrowed JSON form. Without `fields`, each record is read in full.
 - **Entity description:** `dataservice_types.bal` holds a `dataservice:Entity` per entity that allows `read` or `create`, named `dataservice<Entity>Entity`, with the datastore and `dataservice<Entity>Fields`, the list of the name, column, type and flags of each field that callers can see. A relation's target description refers to the target's field list.
 - **Parameters:** a query parameter that the operation does not take, such as `limit`, is ignored, and a repeated `filter`, `size` or `offset` uses its first value, as `ballerina/http` binds query parameters. An empty entry of `sort` or `fields` is dropped, so `fields=name,` is `fields=name` and `sort=` sorts by key. `fields=` with no value, and `sort=-`, which names an empty field, are answered with `400` and `INVALID_INPUT`.
 - **Errors:** an invalid option is answered with `400` and `INVALID_INPUT`, with the messages of `ballerina/dataservice`, through `dsHttp:toQueryError`. A filter that does not bind to `<Entity>Filter`, such as one with an unknown field or operator, is answered by `ballerina/http` with `400`, which `DataserviceErrorInterceptor` answers with `INVALID_INPUT`.
@@ -818,7 +818,7 @@ resource function get employees/[int id](string[]? fields = ())
 A relation field of an exposed entity is read in two ways when both entities allow `read`: by get related, and by naming it in `fields`. `Internal` on the relation field hides that direction: it has no get related resource, which answers `404`, and no field in `<Entity>Partial`, and its foreign key is still returned and written. `Internal` on the foreign key hides both directions, because reading either one filters on it.
 
 - **Get related:** a resource named by the relation field follows the entity's full key, such as `/assignments/{projectCode}/{seq}/employee`, after get one and in model order of the relation fields. A to-one relation takes `fields`; a to-many relation takes the query parameters of get many on the related entity. `fields` names only the related entity's own fields, so with it get related returns `<Target>RelatedPartial` or `<Target>RelatedPartialList`. On the owning side, the record is read first, for its foreign key, and a to-one related record is then read by that key. On the other side, the record is read only when the result is empty, to tell a missing record (`404`, `NOT_FOUND`) from an empty relation. An empty to-one relation is `404` with `The record with the key '<key>' of the entity '<Entity>' has no '<relation>'.`
-- **In `fields`:** get many and get one accept a relation name, which includes the whole related record, and `<relation>.<field>`, which includes the named fields. A to-one relation is read with one query per page and is `null` when there is no related record: on the side of a one to one relation that does not hold the foreign key, or when a foreign key points at a missing record. A foreign key is never null, because persist rejects a nullable relation field on the side that holds it. A to-many relation is read with one query per record, holds at most `dataserviceConfig.pageSize` records in key order, and is `{"items": [...], "hasMore": ...}`.
+- **In `fields`:** get many and get one accept a relation name, which includes the whole related record, and `<relation>.<field>`, which includes the named fields. A to-one relation is read in the statement that reads the records, with a join, and is `null` when there is no related record: on the side of a one to one relation that does not hold the foreign key, or when a foreign key points at a missing record. A foreign key is never null, because persist rejects a nullable relation field on the side that holds it. A to-many relation is read with one query per record, holds at most `dataserviceConfig.pageSize` records in key order, and is `{"items": [...], "hasMore": ...}`.
 - **Types:** `<Entity>Partial` has one optional field per readable relation: `<Target>RelatedPartial?` for a to-one relation and `<Target>RelatedPartialList` for a to-many relation. `<Target>RelatedPartial` holds the related entity's own fields, with the key fields required. The entity description lists the readable relations, each with the related entity's own description.
 
 #### 9.7.5. Constraints

@@ -54,6 +54,24 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "Assignment");
         }
+        if fields is string[] {
+            stream<AssignmentOptionalized, persist:Error?> rows = self.persistClient->/assignments(
+                dataservice:toTargetType(dataserviceAssignmentEntity, fields, AssignmentOptionalized),
+                whereClause = query.whereClause, orderByClause = query.orderByClause,
+                limitClause = query.limitClause, offsetClause = query.offsetClause
+            );
+            map<anydata>[]|persist:Error partials = from AssignmentOptionalized item in rows
+                select dataservice:toPartial(item, dataserviceAssignmentEntity, fields);
+            if partials is persist:Error {
+                return dsHttp:toListError(partials, "Assignment");
+            }
+            boolean hasMore = dataservice:trimToPage(partials, query);
+            AssignmentPartial[]|error converted = partials.cloneWithType();
+            if converted is error {
+                return dsHttp:toListError(converted, "Assignment");
+            }
+            return <AssignmentPartialList>{items: converted, hasMore};
+        }
         stream<Assignment, persist:Error?> rows = self.persistClient->/assignments(Assignment,
             whereClause = query.whereClause, orderByClause = query.orderByClause,
             limitClause = query.limitClause, offsetClause = query.offsetClause
@@ -64,16 +82,6 @@ service http:InterceptableService /api on dataserviceListener {
             return dsHttp:toListError(items, "Assignment");
         }
         boolean hasMore = dataservice:trimToPage(items, query);
-        if fields is string[] {
-            Assignment[] sources = items;
-            map<anydata>[] partials = from Assignment item in sources
-                select dataservice:selectFields(item, dataserviceAssignmentEntity, fields);
-            AssignmentPartial[]|error converted = partials.cloneWithType();
-            if converted is error {
-                return dsHttp:toListError(converted, "Assignment");
-            }
-            return <AssignmentPartialList>{items: converted, hasMore};
-        }
         return <AssignmentList>{items, hasMore};
     }
 
@@ -90,17 +98,23 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "Assignment");
         }
-        Assignment|persist:Error item = self.persistClient->/assignments/[projectCode]/[seq];
-        if item is persist:Error {
-            return dsHttp:toGetError(item, "Assignment", [projectCode, seq]);
-        }
         if fields is string[] {
-            map<anydata> partial = dataservice:selectFields(item, dataserviceAssignmentEntity, fields);
+            AssignmentOptionalized|persist:Error item = self.persistClient->/assignments/[projectCode]/[seq](
+                dataservice:toTargetType(dataserviceAssignmentEntity, fields, AssignmentOptionalized)
+            );
+            if item is persist:Error {
+                return dsHttp:toGetError(item, "Assignment", [projectCode, seq]);
+            }
+            map<anydata> partial = dataservice:toPartial(item, dataserviceAssignmentEntity, fields);
             AssignmentPartial|error converted = partial.cloneWithType();
             if converted is error {
                 return dsHttp:toGetError(converted, "Assignment", [projectCode, seq]);
             }
             return converted;
+        }
+        Assignment|persist:Error item = self.persistClient->/assignments/[projectCode]/[seq];
+        if item is persist:Error {
+            return dsHttp:toGetError(item, "Assignment", [projectCode, seq]);
         }
         return item;
     }
@@ -201,6 +215,24 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "Rate");
         }
+        if fields is string[] {
+            stream<RateOptionalized, persist:Error?> rows = self.persistClient->/rates(
+                dataservice:toTargetType(dataserviceRateEntity, fields, RateOptionalized),
+                whereClause = query.whereClause, orderByClause = query.orderByClause,
+                limitClause = query.limitClause, offsetClause = query.offsetClause
+            );
+            map<anydata>[]|persist:Error partials = from RateOptionalized item in rows
+                select dataservice:toPartial(item, dataserviceRateEntity, fields);
+            if partials is persist:Error {
+                return dsHttp:toListError(partials, "Rate");
+            }
+            boolean hasMore = dataservice:trimToPage(partials, query);
+            RatePartial[]|error converted = partials.cloneWithType();
+            if converted is error {
+                return dsHttp:toListError(converted, "Rate");
+            }
+            return <RatePartialList>{items: converted, hasMore};
+        }
         stream<Rate, persist:Error?> rows = self.persistClient->/rates(Rate,
             whereClause = query.whereClause, orderByClause = query.orderByClause,
             limitClause = query.limitClause, offsetClause = query.offsetClause
@@ -211,16 +243,6 @@ service http:InterceptableService /api on dataserviceListener {
             return dsHttp:toListError(items, "Rate");
         }
         boolean hasMore = dataservice:trimToPage(items, query);
-        if fields is string[] {
-            Rate[] sources = items;
-            map<anydata>[] partials = from Rate item in sources
-                select dataservice:selectFields(item, dataserviceRateEntity, fields);
-            RatePartial[]|error converted = partials.cloneWithType();
-            if converted is error {
-                return dsHttp:toListError(converted, "Rate");
-            }
-            return <RatePartialList>{items: converted, hasMore};
-        }
         return <RateList>{items, hasMore};
     }
 
@@ -242,17 +264,23 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "Rate");
         }
-        Rate|persist:Error item = self.persistClient->/rates/[amount]/[factor]/[active];
-        if item is persist:Error {
-            return dsHttp:toGetError(item, "Rate", [amount, factor, active]);
-        }
         if fields is string[] {
-            map<anydata> partial = dataservice:selectFields(item, dataserviceRateEntity, fields);
+            RateOptionalized|persist:Error item = self.persistClient->/rates/[amount]/[factor]/[active](
+                dataservice:toTargetType(dataserviceRateEntity, fields, RateOptionalized)
+            );
+            if item is persist:Error {
+                return dsHttp:toGetError(item, "Rate", [amount, factor, active]);
+            }
+            map<anydata> partial = dataservice:toPartial(item, dataserviceRateEntity, fields);
             RatePartial|error converted = partial.cloneWithType();
             if converted is error {
                 return dsHttp:toGetError(converted, "Rate", [amount, factor, active]);
             }
             return converted;
+        }
+        Rate|persist:Error item = self.persistClient->/rates/[amount]/[factor]/[active];
+        if item is persist:Error {
+            return dsHttp:toGetError(item, "Rate", [amount, factor, active]);
         }
         return item;
     }

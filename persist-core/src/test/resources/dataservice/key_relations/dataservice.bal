@@ -54,25 +54,23 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "Employee");
         }
-        stream<Employee, persist:Error?> rows = self.persistClient->/employees(Employee,
-            whereClause = query.whereClause, orderByClause = query.orderByClause,
-            limitClause = query.limitClause, offsetClause = query.offsetClause
-        );
-        Employee[]|persist:Error items = from Employee item in rows
-            select item;
-        if items is persist:Error {
-            return dsHttp:toListError(items, "Employee");
-        }
-        boolean hasMore = dataservice:trimToPage(items, query);
         if fields is string[] {
-            Employee[] sources = items;
-            map<anydata>[] partials = from Employee item in sources
-                select dataservice:selectFields(item, dataserviceEmployeeEntity, fields);
+            stream<EmployeeWithRelations, persist:Error?> rows = self.persistClient->/employees(
+                dataservice:toTargetType(dataserviceEmployeeEntity, fields, EmployeeWithRelations),
+                whereClause = query.whereClause, orderByClause = query.orderByClause,
+                limitClause = query.limitClause, offsetClause = query.offsetClause
+            );
+            map<anydata>[]|persist:Error partials = from EmployeeWithRelations item in rows
+                select dataservice:toPartial(item, dataserviceEmployeeEntity, fields);
+            if partials is persist:Error {
+                return dsHttp:toListError(partials, "Employee");
+            }
+            boolean hasMore = dataservice:trimToPage(partials, query);
             do {
                 if dataservice:isIncluded(fields, "memberships") {
-                    foreach int i in 0 ..< sources.length() {
+                    foreach int i in 0 ..< partials.length() {
                         dataservice:Query include = dataservice:toIncludeQuery(
-                                dataserviceEmployeeEntity, "memberships", [sources[i]], self.pageConfig);
+                                dataserviceEmployeeEntity, "memberships", [partials[i]], self.pageConfig);
                         stream<ProjectMember, persist:Error?> includedRows = self.persistClient->/projectmembers(ProjectMember,
                             whereClause = include.whereClause, orderByClause = include.orderByClause,
                             limitClause = include.limitClause
@@ -84,17 +82,6 @@ service http:InterceptableService /api on dataserviceListener {
                                 partials[i], dataserviceEmployeeEntity, "memberships", included, includedMore, fields);
                     }
                 }
-                if dataservice:isIncluded(fields, "badge") {
-                    dataservice:Query include = dataservice:toIncludeQuery(
-                            dataserviceEmployeeEntity, "badge", sources, self.pageConfig);
-                    stream<Badge, persist:Error?> includedRows = self.persistClient->/badges(Badge,
-                        whereClause = include.whereClause, orderByClause = include.orderByClause
-                    );
-                    Badge[] included = check from Badge row in includedRows
-                        select row;
-                    dataservice:attachOne(
-                            partials, sources, dataserviceEmployeeEntity, "badge", included, fields);
-                }
             } on fail error err {
                 return dsHttp:toListError(err, "Employee");
             }
@@ -104,6 +91,16 @@ service http:InterceptableService /api on dataserviceListener {
             }
             return <EmployeePartialList>{items: converted, hasMore};
         }
+        stream<Employee, persist:Error?> rows = self.persistClient->/employees(Employee,
+            whereClause = query.whereClause, orderByClause = query.orderByClause,
+            limitClause = query.limitClause, offsetClause = query.offsetClause
+        );
+        Employee[]|persist:Error items = from Employee item in rows
+            select item;
+        if items is persist:Error {
+            return dsHttp:toListError(items, "Employee");
+        }
+        boolean hasMore = dataservice:trimToPage(items, query);
         return <EmployeeList>{items, hasMore};
     }
 
@@ -119,16 +116,18 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "Employee");
         }
-        Employee|persist:Error item = self.persistClient->/employees/[id];
-        if item is persist:Error {
-            return dsHttp:toGetError(item, "Employee", [id]);
-        }
         if fields is string[] {
-            map<anydata> partial = dataservice:selectFields(item, dataserviceEmployeeEntity, fields);
+            EmployeeWithRelations|persist:Error item = self.persistClient->/employees/[id](
+                dataservice:toTargetType(dataserviceEmployeeEntity, fields, EmployeeWithRelations)
+            );
+            if item is persist:Error {
+                return dsHttp:toGetError(item, "Employee", [id]);
+            }
+            map<anydata> partial = dataservice:toPartial(item, dataserviceEmployeeEntity, fields);
             do {
                 if dataservice:isIncluded(fields, "memberships") {
                     dataservice:Query include = dataservice:toIncludeQuery(
-                            dataserviceEmployeeEntity, "memberships", [item], self.pageConfig);
+                            dataserviceEmployeeEntity, "memberships", [partial], self.pageConfig);
                     stream<ProjectMember, persist:Error?> includedRows = self.persistClient->/projectmembers(ProjectMember,
                         whereClause = include.whereClause, orderByClause = include.orderByClause,
                         limitClause = include.limitClause
@@ -139,17 +138,6 @@ service http:InterceptableService /api on dataserviceListener {
                     dataservice:attachMany(
                             partial, dataserviceEmployeeEntity, "memberships", included, includedMore, fields);
                 }
-                if dataservice:isIncluded(fields, "badge") {
-                    dataservice:Query include = dataservice:toIncludeQuery(
-                            dataserviceEmployeeEntity, "badge", [item], self.pageConfig);
-                    stream<Badge, persist:Error?> includedRows = self.persistClient->/badges(Badge,
-                        whereClause = include.whereClause, orderByClause = include.orderByClause
-                    );
-                    Badge[] included = check from Badge row in includedRows
-                        select row;
-                    dataservice:attachOne(
-                            [partial], [item], dataserviceEmployeeEntity, "badge", included, fields);
-                }
             } on fail error err {
                 return dsHttp:toGetError(err, "Employee", [id]);
             }
@@ -158,6 +146,10 @@ service http:InterceptableService /api on dataserviceListener {
                 return dsHttp:toGetError(converted, "Employee", [id]);
             }
             return converted;
+        }
+        Employee|persist:Error item = self.persistClient->/employees/[id];
+        if item is persist:Error {
+            return dsHttp:toGetError(item, "Employee", [id]);
         }
         return item;
     }
@@ -355,25 +347,23 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "Project");
         }
-        stream<Project, persist:Error?> rows = self.persistClient->/projects(Project,
-            whereClause = query.whereClause, orderByClause = query.orderByClause,
-            limitClause = query.limitClause, offsetClause = query.offsetClause
-        );
-        Project[]|persist:Error items = from Project item in rows
-            select item;
-        if items is persist:Error {
-            return dsHttp:toListError(items, "Project");
-        }
-        boolean hasMore = dataservice:trimToPage(items, query);
         if fields is string[] {
-            Project[] sources = items;
-            map<anydata>[] partials = from Project item in sources
-                select dataservice:selectFields(item, dataserviceProjectEntity, fields);
+            stream<ProjectWithRelations, persist:Error?> rows = self.persistClient->/projects(
+                dataservice:toTargetType(dataserviceProjectEntity, fields, ProjectWithRelations),
+                whereClause = query.whereClause, orderByClause = query.orderByClause,
+                limitClause = query.limitClause, offsetClause = query.offsetClause
+            );
+            map<anydata>[]|persist:Error partials = from ProjectWithRelations item in rows
+                select dataservice:toPartial(item, dataserviceProjectEntity, fields);
+            if partials is persist:Error {
+                return dsHttp:toListError(partials, "Project");
+            }
+            boolean hasMore = dataservice:trimToPage(partials, query);
             do {
                 if dataservice:isIncluded(fields, "members") {
-                    foreach int i in 0 ..< sources.length() {
+                    foreach int i in 0 ..< partials.length() {
                         dataservice:Query include = dataservice:toIncludeQuery(
-                                dataserviceProjectEntity, "members", [sources[i]], self.pageConfig);
+                                dataserviceProjectEntity, "members", [partials[i]], self.pageConfig);
                         stream<ProjectMember, persist:Error?> includedRows = self.persistClient->/projectmembers(ProjectMember,
                             whereClause = include.whereClause, orderByClause = include.orderByClause,
                             limitClause = include.limitClause
@@ -394,6 +384,16 @@ service http:InterceptableService /api on dataserviceListener {
             }
             return <ProjectPartialList>{items: converted, hasMore};
         }
+        stream<Project, persist:Error?> rows = self.persistClient->/projects(Project,
+            whereClause = query.whereClause, orderByClause = query.orderByClause,
+            limitClause = query.limitClause, offsetClause = query.offsetClause
+        );
+        Project[]|persist:Error items = from Project item in rows
+            select item;
+        if items is persist:Error {
+            return dsHttp:toListError(items, "Project");
+        }
+        boolean hasMore = dataservice:trimToPage(items, query);
         return <ProjectList>{items, hasMore};
     }
 
@@ -409,16 +409,18 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "Project");
         }
-        Project|persist:Error item = self.persistClient->/projects/[code];
-        if item is persist:Error {
-            return dsHttp:toGetError(item, "Project", [code]);
-        }
         if fields is string[] {
-            map<anydata> partial = dataservice:selectFields(item, dataserviceProjectEntity, fields);
+            ProjectWithRelations|persist:Error item = self.persistClient->/projects/[code](
+                dataservice:toTargetType(dataserviceProjectEntity, fields, ProjectWithRelations)
+            );
+            if item is persist:Error {
+                return dsHttp:toGetError(item, "Project", [code]);
+            }
+            map<anydata> partial = dataservice:toPartial(item, dataserviceProjectEntity, fields);
             do {
                 if dataservice:isIncluded(fields, "members") {
                     dataservice:Query include = dataservice:toIncludeQuery(
-                            dataserviceProjectEntity, "members", [item], self.pageConfig);
+                            dataserviceProjectEntity, "members", [partial], self.pageConfig);
                     stream<ProjectMember, persist:Error?> includedRows = self.persistClient->/projectmembers(ProjectMember,
                         whereClause = include.whereClause, orderByClause = include.orderByClause,
                         limitClause = include.limitClause
@@ -437,6 +439,10 @@ service http:InterceptableService /api on dataserviceListener {
                 return dsHttp:toGetError(converted, "Project", [code]);
             }
             return converted;
+        }
+        Project|persist:Error item = self.persistClient->/projects/[code];
+        if item is persist:Error {
+            return dsHttp:toGetError(item, "Project", [code]);
         }
         return item;
     }
@@ -588,6 +594,24 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "ProjectMember");
         }
+        if fields is string[] {
+            stream<ProjectMemberWithRelations, persist:Error?> rows = self.persistClient->/projectmembers(
+                dataservice:toTargetType(dataserviceProjectMemberEntity, fields, ProjectMemberWithRelations),
+                whereClause = query.whereClause, orderByClause = query.orderByClause,
+                limitClause = query.limitClause, offsetClause = query.offsetClause
+            );
+            map<anydata>[]|persist:Error partials = from ProjectMemberWithRelations item in rows
+                select dataservice:toPartial(item, dataserviceProjectMemberEntity, fields);
+            if partials is persist:Error {
+                return dsHttp:toListError(partials, "ProjectMember");
+            }
+            boolean hasMore = dataservice:trimToPage(partials, query);
+            ProjectMemberPartial[]|error converted = partials.cloneWithType();
+            if converted is error {
+                return dsHttp:toListError(converted, "ProjectMember");
+            }
+            return <ProjectMemberPartialList>{items: converted, hasMore};
+        }
         stream<ProjectMember, persist:Error?> rows = self.persistClient->/projectmembers(ProjectMember,
             whereClause = query.whereClause, orderByClause = query.orderByClause,
             limitClause = query.limitClause, offsetClause = query.offsetClause
@@ -598,42 +622,6 @@ service http:InterceptableService /api on dataserviceListener {
             return dsHttp:toListError(items, "ProjectMember");
         }
         boolean hasMore = dataservice:trimToPage(items, query);
-        if fields is string[] {
-            ProjectMember[] sources = items;
-            map<anydata>[] partials = from ProjectMember item in sources
-                select dataservice:selectFields(item, dataserviceProjectMemberEntity, fields);
-            do {
-                if dataservice:isIncluded(fields, "employee") {
-                    dataservice:Query include = dataservice:toIncludeQuery(
-                            dataserviceProjectMemberEntity, "employee", sources, self.pageConfig);
-                    stream<Employee, persist:Error?> includedRows = self.persistClient->/employees(Employee,
-                        whereClause = include.whereClause, orderByClause = include.orderByClause
-                    );
-                    Employee[] included = check from Employee row in includedRows
-                        select row;
-                    dataservice:attachOne(
-                            partials, sources, dataserviceProjectMemberEntity, "employee", included, fields);
-                }
-                if dataservice:isIncluded(fields, "project") {
-                    dataservice:Query include = dataservice:toIncludeQuery(
-                            dataserviceProjectMemberEntity, "project", sources, self.pageConfig);
-                    stream<Project, persist:Error?> includedRows = self.persistClient->/projects(Project,
-                        whereClause = include.whereClause, orderByClause = include.orderByClause
-                    );
-                    Project[] included = check from Project row in includedRows
-                        select row;
-                    dataservice:attachOne(
-                            partials, sources, dataserviceProjectMemberEntity, "project", included, fields);
-                }
-            } on fail error err {
-                return dsHttp:toListError(err, "ProjectMember");
-            }
-            ProjectMemberPartial[]|error converted = partials.cloneWithType();
-            if converted is error {
-                return dsHttp:toListError(converted, "ProjectMember");
-            }
-            return <ProjectMemberPartialList>{items: converted, hasMore};
-        }
         return <ProjectMemberList>{items, hasMore};
     }
 
@@ -650,43 +638,23 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "ProjectMember");
         }
-        ProjectMember|persist:Error item = self.persistClient->/projectmembers/[projectCode]/[employeeId];
-        if item is persist:Error {
-            return dsHttp:toGetError(item, "ProjectMember", [projectCode, employeeId]);
-        }
         if fields is string[] {
-            map<anydata> partial = dataservice:selectFields(item, dataserviceProjectMemberEntity, fields);
-            do {
-                if dataservice:isIncluded(fields, "employee") {
-                    dataservice:Query include = dataservice:toIncludeQuery(
-                            dataserviceProjectMemberEntity, "employee", [item], self.pageConfig);
-                    stream<Employee, persist:Error?> includedRows = self.persistClient->/employees(Employee,
-                        whereClause = include.whereClause, orderByClause = include.orderByClause
-                    );
-                    Employee[] included = check from Employee row in includedRows
-                        select row;
-                    dataservice:attachOne(
-                            [partial], [item], dataserviceProjectMemberEntity, "employee", included, fields);
-                }
-                if dataservice:isIncluded(fields, "project") {
-                    dataservice:Query include = dataservice:toIncludeQuery(
-                            dataserviceProjectMemberEntity, "project", [item], self.pageConfig);
-                    stream<Project, persist:Error?> includedRows = self.persistClient->/projects(Project,
-                        whereClause = include.whereClause, orderByClause = include.orderByClause
-                    );
-                    Project[] included = check from Project row in includedRows
-                        select row;
-                    dataservice:attachOne(
-                            [partial], [item], dataserviceProjectMemberEntity, "project", included, fields);
-                }
-            } on fail error err {
-                return dsHttp:toGetError(err, "ProjectMember", [projectCode, employeeId]);
+            ProjectMemberWithRelations|persist:Error item = self.persistClient->/projectmembers/[projectCode]/[employeeId](
+                dataservice:toTargetType(dataserviceProjectMemberEntity, fields, ProjectMemberWithRelations)
+            );
+            if item is persist:Error {
+                return dsHttp:toGetError(item, "ProjectMember", [projectCode, employeeId]);
             }
+            map<anydata> partial = dataservice:toPartial(item, dataserviceProjectMemberEntity, fields);
             ProjectMemberPartial|error converted = partial.cloneWithType();
             if converted is error {
                 return dsHttp:toGetError(converted, "ProjectMember", [projectCode, employeeId]);
             }
             return converted;
+        }
+        ProjectMember|persist:Error item = self.persistClient->/projectmembers/[projectCode]/[employeeId];
+        if item is persist:Error {
+            return dsHttp:toGetError(item, "ProjectMember", [projectCode, employeeId]);
         }
         return item;
     }
@@ -857,6 +825,24 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "Badge");
         }
+        if fields is string[] {
+            stream<BadgeWithRelations, persist:Error?> rows = self.persistClient->/badges(
+                dataservice:toTargetType(dataserviceBadgeEntity, fields, BadgeWithRelations),
+                whereClause = query.whereClause, orderByClause = query.orderByClause,
+                limitClause = query.limitClause, offsetClause = query.offsetClause
+            );
+            map<anydata>[]|persist:Error partials = from BadgeWithRelations item in rows
+                select dataservice:toPartial(item, dataserviceBadgeEntity, fields);
+            if partials is persist:Error {
+                return dsHttp:toListError(partials, "Badge");
+            }
+            boolean hasMore = dataservice:trimToPage(partials, query);
+            BadgePartial[]|error converted = partials.cloneWithType();
+            if converted is error {
+                return dsHttp:toListError(converted, "Badge");
+            }
+            return <BadgePartialList>{items: converted, hasMore};
+        }
         stream<Badge, persist:Error?> rows = self.persistClient->/badges(Badge,
             whereClause = query.whereClause, orderByClause = query.orderByClause,
             limitClause = query.limitClause, offsetClause = query.offsetClause
@@ -867,31 +853,6 @@ service http:InterceptableService /api on dataserviceListener {
             return dsHttp:toListError(items, "Badge");
         }
         boolean hasMore = dataservice:trimToPage(items, query);
-        if fields is string[] {
-            Badge[] sources = items;
-            map<anydata>[] partials = from Badge item in sources
-                select dataservice:selectFields(item, dataserviceBadgeEntity, fields);
-            do {
-                if dataservice:isIncluded(fields, "employee") {
-                    dataservice:Query include = dataservice:toIncludeQuery(
-                            dataserviceBadgeEntity, "employee", sources, self.pageConfig);
-                    stream<Employee, persist:Error?> includedRows = self.persistClient->/employees(Employee,
-                        whereClause = include.whereClause, orderByClause = include.orderByClause
-                    );
-                    Employee[] included = check from Employee row in includedRows
-                        select row;
-                    dataservice:attachOne(
-                            partials, sources, dataserviceBadgeEntity, "employee", included, fields);
-                }
-            } on fail error err {
-                return dsHttp:toListError(err, "Badge");
-            }
-            BadgePartial[]|error converted = partials.cloneWithType();
-            if converted is error {
-                return dsHttp:toListError(converted, "Badge");
-            }
-            return <BadgePartialList>{items: converted, hasMore};
-        }
         return <BadgeList>{items, hasMore};
     }
 
@@ -907,32 +868,23 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "Badge");
         }
-        Badge|persist:Error item = self.persistClient->/badges/[employeeId];
-        if item is persist:Error {
-            return dsHttp:toGetError(item, "Badge", [employeeId]);
-        }
         if fields is string[] {
-            map<anydata> partial = dataservice:selectFields(item, dataserviceBadgeEntity, fields);
-            do {
-                if dataservice:isIncluded(fields, "employee") {
-                    dataservice:Query include = dataservice:toIncludeQuery(
-                            dataserviceBadgeEntity, "employee", [item], self.pageConfig);
-                    stream<Employee, persist:Error?> includedRows = self.persistClient->/employees(Employee,
-                        whereClause = include.whereClause, orderByClause = include.orderByClause
-                    );
-                    Employee[] included = check from Employee row in includedRows
-                        select row;
-                    dataservice:attachOne(
-                            [partial], [item], dataserviceBadgeEntity, "employee", included, fields);
-                }
-            } on fail error err {
-                return dsHttp:toGetError(err, "Badge", [employeeId]);
+            BadgeWithRelations|persist:Error item = self.persistClient->/badges/[employeeId](
+                dataservice:toTargetType(dataserviceBadgeEntity, fields, BadgeWithRelations)
+            );
+            if item is persist:Error {
+                return dsHttp:toGetError(item, "Badge", [employeeId]);
             }
+            map<anydata> partial = dataservice:toPartial(item, dataserviceBadgeEntity, fields);
             BadgePartial|error converted = partial.cloneWithType();
             if converted is error {
                 return dsHttp:toGetError(converted, "Badge", [employeeId]);
             }
             return converted;
+        }
+        Badge|persist:Error item = self.persistClient->/badges/[employeeId];
+        if item is persist:Error {
+            return dsHttp:toGetError(item, "Badge", [employeeId]);
         }
         return item;
     }

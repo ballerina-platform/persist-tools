@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - [Build with Ballerina Swan Lake Update 14 and Java 25, and add the native dependency as `platform.java25.dependency`](https://github.com/ballerina-platform/ballerina-library/issues/9153)
+- [Read only the fields named in `fields` in the generated HTTP data service, and the to-one relations they name in the same statement](https://github.com/ballerina-platform/ballerina-library/issues/TBD)
 
 ### Fixed
 

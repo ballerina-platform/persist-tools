@@ -54,6 +54,24 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "Order");
         }
+        if fields is string[] {
+            stream<OrderWithRelations, persist:Error?> rows = self.persistClient->/orders(
+                dataservice:toTargetType(dataserviceOrderEntity, fields, OrderWithRelations),
+                whereClause = query.whereClause, orderByClause = query.orderByClause,
+                limitClause = query.limitClause, offsetClause = query.offsetClause
+            );
+            map<anydata>[]|persist:Error partials = from OrderWithRelations item in rows
+                select dataservice:toPartial(item, dataserviceOrderEntity, fields);
+            if partials is persist:Error {
+                return dsHttp:toListError(partials, "Order");
+            }
+            boolean hasMore = dataservice:trimToPage(partials, query);
+            OrderPartial[]|error converted = partials.cloneWithType();
+            if converted is error {
+                return dsHttp:toListError(converted, "Order");
+            }
+            return <OrderPartialList>{items: converted, hasMore};
+        }
         stream<Order, persist:Error?> rows = self.persistClient->/orders(Order,
             whereClause = query.whereClause, orderByClause = query.orderByClause,
             limitClause = query.limitClause, offsetClause = query.offsetClause
@@ -64,31 +82,6 @@ service http:InterceptableService /api on dataserviceListener {
             return dsHttp:toListError(items, "Order");
         }
         boolean hasMore = dataservice:trimToPage(items, query);
-        if fields is string[] {
-            OrderPayload[] sources = items;
-            map<anydata>[] partials = from OrderPayload item in sources
-                select dataservice:selectFields(item, dataserviceOrderEntity, fields);
-            do {
-                if dataservice:isIncluded(fields, "customer") {
-                    dataservice:Query include = dataservice:toIncludeQuery(
-                            dataserviceOrderEntity, "customer", sources, self.pageConfig);
-                    stream<Customer, persist:Error?> includedRows = self.persistClient->/customers(Customer,
-                        whereClause = include.whereClause, orderByClause = include.orderByClause
-                    );
-                    Customer[] included = check from Customer row in includedRows
-                        select row;
-                    dataservice:attachOne(
-                            partials, sources, dataserviceOrderEntity, "customer", included, fields);
-                }
-            } on fail error err {
-                return dsHttp:toListError(err, "Order");
-            }
-            OrderPartial[]|error converted = partials.cloneWithType();
-            if converted is error {
-                return dsHttp:toListError(converted, "Order");
-            }
-            return <OrderPartialList>{items: converted, hasMore};
-        }
         return <OrderList>{items, hasMore};
     }
 
@@ -104,33 +97,23 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "Order");
         }
-        Order|persist:Error item = self.persistClient->/orders/[id];
-        if item is persist:Error {
-            return dsHttp:toGetError(item, "Order", [id]);
-        }
         if fields is string[] {
-            OrderPayload itemPayload = transformOrderToPayload(item);
-            map<anydata> partial = dataservice:selectFields(itemPayload, dataserviceOrderEntity, fields);
-            do {
-                if dataservice:isIncluded(fields, "customer") {
-                    dataservice:Query include = dataservice:toIncludeQuery(
-                            dataserviceOrderEntity, "customer", [itemPayload], self.pageConfig);
-                    stream<Customer, persist:Error?> includedRows = self.persistClient->/customers(Customer,
-                        whereClause = include.whereClause, orderByClause = include.orderByClause
-                    );
-                    Customer[] included = check from Customer row in includedRows
-                        select row;
-                    dataservice:attachOne(
-                            [partial], [itemPayload], dataserviceOrderEntity, "customer", included, fields);
-                }
-            } on fail error err {
-                return dsHttp:toGetError(err, "Order", [id]);
+            OrderWithRelations|persist:Error item = self.persistClient->/orders/[id](
+                dataservice:toTargetType(dataserviceOrderEntity, fields, OrderWithRelations)
+            );
+            if item is persist:Error {
+                return dsHttp:toGetError(item, "Order", [id]);
             }
+            map<anydata> partial = dataservice:toPartial(item, dataserviceOrderEntity, fields);
             OrderPartial|error converted = partial.cloneWithType();
             if converted is error {
                 return dsHttp:toGetError(converted, "Order", [id]);
             }
             return converted;
+        }
+        Order|persist:Error item = self.persistClient->/orders/[id];
+        if item is persist:Error {
+            return dsHttp:toGetError(item, "Order", [id]);
         }
         return transformOrderToPayload(item);
     }
@@ -277,6 +260,24 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "Customer");
         }
+        if fields is string[] {
+            stream<CustomerWithRelations, persist:Error?> rows = self.persistClient->/customers(
+                dataservice:toTargetType(dataserviceCustomerEntity, fields, CustomerWithRelations),
+                whereClause = query.whereClause, orderByClause = query.orderByClause,
+                limitClause = query.limitClause, offsetClause = query.offsetClause
+            );
+            map<anydata>[]|persist:Error partials = from CustomerWithRelations item in rows
+                select dataservice:toPartial(item, dataserviceCustomerEntity, fields);
+            if partials is persist:Error {
+                return dsHttp:toListError(partials, "Customer");
+            }
+            boolean hasMore = dataservice:trimToPage(partials, query);
+            CustomerPartial[]|error converted = partials.cloneWithType();
+            if converted is error {
+                return dsHttp:toListError(converted, "Customer");
+            }
+            return <CustomerPartialList>{items: converted, hasMore};
+        }
         stream<Customer, persist:Error?> rows = self.persistClient->/customers(Customer,
             whereClause = query.whereClause, orderByClause = query.orderByClause,
             limitClause = query.limitClause, offsetClause = query.offsetClause
@@ -287,16 +288,6 @@ service http:InterceptableService /api on dataserviceListener {
             return dsHttp:toListError(items, "Customer");
         }
         boolean hasMore = dataservice:trimToPage(items, query);
-        if fields is string[] {
-            Customer[] sources = items;
-            map<anydata>[] partials = from Customer item in sources
-                select dataservice:selectFields(item, dataserviceCustomerEntity, fields);
-            CustomerPartial[]|error converted = partials.cloneWithType();
-            if converted is error {
-                return dsHttp:toListError(converted, "Customer");
-            }
-            return <CustomerPartialList>{items: converted, hasMore};
-        }
         return <CustomerList>{items, hasMore};
     }
 
@@ -312,17 +303,23 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "Customer");
         }
-        Customer|persist:Error item = self.persistClient->/customers/[id];
-        if item is persist:Error {
-            return dsHttp:toGetError(item, "Customer", [id]);
-        }
         if fields is string[] {
-            map<anydata> partial = dataservice:selectFields(item, dataserviceCustomerEntity, fields);
+            CustomerWithRelations|persist:Error item = self.persistClient->/customers/[id](
+                dataservice:toTargetType(dataserviceCustomerEntity, fields, CustomerWithRelations)
+            );
+            if item is persist:Error {
+                return dsHttp:toGetError(item, "Customer", [id]);
+            }
+            map<anydata> partial = dataservice:toPartial(item, dataserviceCustomerEntity, fields);
             CustomerPartial|error converted = partial.cloneWithType();
             if converted is error {
                 return dsHttp:toGetError(converted, "Customer", [id]);
             }
             return converted;
+        }
+        Customer|persist:Error item = self.persistClient->/customers/[id];
+        if item is persist:Error {
+            return dsHttp:toGetError(item, "Customer", [id]);
         }
         return item;
     }
@@ -348,25 +345,23 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "Warehouse");
         }
-        stream<Warehouse, persist:Error?> rows = self.persistClient->/warehouses(Warehouse,
-            whereClause = query.whereClause, orderByClause = query.orderByClause,
-            limitClause = query.limitClause, offsetClause = query.offsetClause
-        );
-        Warehouse[]|persist:Error items = from Warehouse item in rows
-            select item;
-        if items is persist:Error {
-            return dsHttp:toListError(items, "Warehouse");
-        }
-        boolean hasMore = dataservice:trimToPage(items, query);
         if fields is string[] {
-            Warehouse[] sources = items;
-            map<anydata>[] partials = from Warehouse item in sources
-                select dataservice:selectFields(item, dataserviceWarehouseEntity, fields);
+            stream<WarehouseWithRelations, persist:Error?> rows = self.persistClient->/warehouses(
+                dataservice:toTargetType(dataserviceWarehouseEntity, fields, WarehouseWithRelations),
+                whereClause = query.whereClause, orderByClause = query.orderByClause,
+                limitClause = query.limitClause, offsetClause = query.offsetClause
+            );
+            map<anydata>[]|persist:Error partials = from WarehouseWithRelations item in rows
+                select dataservice:toPartial(item, dataserviceWarehouseEntity, fields);
+            if partials is persist:Error {
+                return dsHttp:toListError(partials, "Warehouse");
+            }
+            boolean hasMore = dataservice:trimToPage(partials, query);
             do {
                 if dataservice:isIncluded(fields, "orders") {
-                    foreach int i in 0 ..< sources.length() {
+                    foreach int i in 0 ..< partials.length() {
                         dataservice:Query include = dataservice:toIncludeQuery(
-                                dataserviceWarehouseEntity, "orders", [sources[i]], self.pageConfig);
+                                dataserviceWarehouseEntity, "orders", [partials[i]], self.pageConfig);
                         stream<Order, persist:Error?> includedRows = self.persistClient->/orders(Order,
                             whereClause = include.whereClause, orderByClause = include.orderByClause,
                             limitClause = include.limitClause
@@ -387,6 +382,16 @@ service http:InterceptableService /api on dataserviceListener {
             }
             return <WarehousePartialList>{items: converted, hasMore};
         }
+        stream<Warehouse, persist:Error?> rows = self.persistClient->/warehouses(Warehouse,
+            whereClause = query.whereClause, orderByClause = query.orderByClause,
+            limitClause = query.limitClause, offsetClause = query.offsetClause
+        );
+        Warehouse[]|persist:Error items = from Warehouse item in rows
+            select item;
+        if items is persist:Error {
+            return dsHttp:toListError(items, "Warehouse");
+        }
+        boolean hasMore = dataservice:trimToPage(items, query);
         return <WarehouseList>{items, hasMore};
     }
 
@@ -402,16 +407,18 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "Warehouse");
         }
-        Warehouse|persist:Error item = self.persistClient->/warehouses/[id];
-        if item is persist:Error {
-            return dsHttp:toGetError(item, "Warehouse", [id]);
-        }
         if fields is string[] {
-            map<anydata> partial = dataservice:selectFields(item, dataserviceWarehouseEntity, fields);
+            WarehouseWithRelations|persist:Error item = self.persistClient->/warehouses/[id](
+                dataservice:toTargetType(dataserviceWarehouseEntity, fields, WarehouseWithRelations)
+            );
+            if item is persist:Error {
+                return dsHttp:toGetError(item, "Warehouse", [id]);
+            }
+            map<anydata> partial = dataservice:toPartial(item, dataserviceWarehouseEntity, fields);
             do {
                 if dataservice:isIncluded(fields, "orders") {
                     dataservice:Query include = dataservice:toIncludeQuery(
-                            dataserviceWarehouseEntity, "orders", [item], self.pageConfig);
+                            dataserviceWarehouseEntity, "orders", [partial], self.pageConfig);
                     stream<Order, persist:Error?> includedRows = self.persistClient->/orders(Order,
                         whereClause = include.whereClause, orderByClause = include.orderByClause,
                         limitClause = include.limitClause
@@ -430,6 +437,10 @@ service http:InterceptableService /api on dataserviceListener {
                 return dsHttp:toGetError(converted, "Warehouse", [id]);
             }
             return converted;
+        }
+        Warehouse|persist:Error item = self.persistClient->/warehouses/[id];
+        if item is persist:Error {
+            return dsHttp:toGetError(item, "Warehouse", [id]);
         }
         return item;
     }

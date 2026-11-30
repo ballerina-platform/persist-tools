@@ -419,20 +419,15 @@ public final class HttpDataServiceGenerator implements DataServiceGenerator {
             appendForbiddenCheck(out, entity, n);
             imports.add(DATASERVICE_IMPORT);
             appendFieldsCheck(out, n);
-            out.append("        ").append(n.entity).append("|persist:Error item = self.persistClient->/")
-                    .append(n.resource).append(keyPath).append(";").append(NEWLINE);
-            appendErrorCheck(out, "item", "toGetError", n, keyList, "        ");
             String getFailure = "dsHttp:toGetError(err, \"" + n.displayName + "\", " + keyList + ")";
             out.append("        if fields is string[] {").append(NEWLINE);
-            String source = n.toWire("item");
-            if (n.hasWire) {
-                out.append("            ").append(n.wire).append(" itemPayload = ").append(source).append(";")
-                        .append(NEWLINE);
-                source = "itemPayload";
-            }
-            out.append("            map<anydata> partial = dataservice:selectFields(").append(source).append(", ")
-                    .append(n.description).append(", fields);").append(NEWLINE);
-            appendIncludes(out, entity, n, source, getFailure);
+            out.append("            ").append(entity.targetType()).append("|persist:Error item = self.persistClient->/")
+                    .append(n.resource).append(keyPath).append("(").append(NEWLINE);
+            out.append("                ").append(targetType(entity, n)).append(");").append(NEWLINE);
+            appendErrorCheck(out, "item", "toGetError", n, keyList, "            ");
+            out.append("            map<anydata> partial = dataservice:toPartial(item, ").append(n.description)
+                    .append(", fields);").append(NEWLINE);
+            appendIncludes(out, entity, n, true, getFailure);
             out.append("            ").append(n.partial).append("|error converted = partial.cloneWithType();")
                     .append(NEWLINE);
             out.append("            if converted is error {").append(NEWLINE);
@@ -441,6 +436,9 @@ public final class HttpDataServiceGenerator implements DataServiceGenerator {
             out.append("            }").append(NEWLINE);
             out.append("            return converted;").append(NEWLINE);
             out.append("        }").append(NEWLINE);
+            out.append("        ").append(n.entity).append("|persist:Error item = self.persistClient->/")
+                    .append(n.resource).append(keyPath).append(";").append(NEWLINE);
+            appendErrorCheck(out, "item", "toGetError", n, keyList, "        ");
             out.append("        return ").append(n.toWire("item")).append(";").append(NEWLINE);
             out.append("    }").append(NEWLINE);
             for (ExposedRelation relation : entity.relations()) {
@@ -555,6 +553,33 @@ public final class HttpDataServiceGenerator implements DataServiceGenerator {
         out.append("        }").append(NEWLINE);
         appendForbiddenCheck(out, entity, n);
         appendFieldsCheck(out, n);
+        String listFailure = "dsHttp:toListError(err, \"" + n.displayName + "\")";
+        out.append("        if fields is string[] {").append(NEWLINE);
+        out.append("            ").append(readType(entity.targetType())).append(" rows = self.persistClient->/")
+                .append(n.resource).append("(").append(NEWLINE);
+        out.append("                ").append(targetType(entity, n)).append(",").append(NEWLINE);
+        out.append("                whereClause = query.whereClause, orderByClause = query.orderByClause,")
+                .append(NEWLINE);
+        out.append("                limitClause = query.limitClause, offsetClause = query.offsetClause);")
+                .append(NEWLINE);
+        out.append("            map<anydata>[]|persist:Error partials = ").append(collected("rows"))
+                .append("from ").append(entity.targetType()).append(" item in rows select ")
+                .append("dataservice:toPartial(item, ").append(n.description).append(", fields);").append(NEWLINE);
+        out.append("            if partials is persist:Error {").append(NEWLINE);
+        out.append("                return dsHttp:toListError(partials, \"").append(n.displayName).append("\");")
+                .append(NEWLINE);
+        out.append("            }").append(NEWLINE);
+        out.append("            boolean hasMore = dataservice:trimToPage(partials, query);").append(NEWLINE);
+        appendIncludes(out, entity, n, false, listFailure);
+        out.append("            ").append(n.partial).append("[]|error converted = partials.cloneWithType();")
+                .append(NEWLINE);
+        out.append("            if converted is error {").append(NEWLINE);
+        out.append("                return dsHttp:toListError(converted, \"").append(n.displayName).append("\");")
+                .append(NEWLINE);
+        out.append("            }").append(NEWLINE);
+        out.append("            return <").append(n.partialList).append(">{items: converted, hasMore};")
+                .append(NEWLINE);
+        out.append("        }").append(NEWLINE);
         out.append("        ").append(readType(n.entity)).append(" rows = self.persistClient->/")
                 .append(n.resource).append("(").append(n.entity).append(",").append(NEWLINE);
         out.append("            whereClause = query.whereClause, orderByClause = query.orderByClause,").append(NEWLINE);
@@ -567,69 +592,50 @@ public final class HttpDataServiceGenerator implements DataServiceGenerator {
                 .append(NEWLINE);
         out.append("        }").append(NEWLINE);
         out.append("        boolean hasMore = dataservice:trimToPage(items, query);").append(NEWLINE);
-        out.append("        if fields is string[] {").append(NEWLINE);
-        out.append("            ").append(n.wire).append("[] sources = items;").append(NEWLINE);
-        out.append("            map<anydata>[] partials = from ").append(n.wire).append(" item in sources select ")
-                .append("dataservice:selectFields(item, ").append(n.description).append(", fields);").append(NEWLINE);
-        appendIncludes(out, entity, n, null, "dsHttp:toListError(err, \"" + n.displayName + "\")");
-        out.append("            ").append(n.partial).append("[]|error converted = partials.cloneWithType();")
-                .append(NEWLINE);
-        out.append("            if converted is error {").append(NEWLINE);
-        out.append("                return dsHttp:toListError(converted, \"").append(n.displayName).append("\");")
-                .append(NEWLINE);
-        out.append("            }").append(NEWLINE);
-        out.append("            return <").append(n.partialList).append(">{items: converted, hasMore};")
-                .append(NEWLINE);
-        out.append("        }").append(NEWLINE);
         out.append("        return <").append(n.list).append(">{items, hasMore};").append(NEWLINE);
         out.append("    }").append(NEWLINE);
     }
 
-    // Adds the relations named in `fields` to the narrowed records: to `partial`, read from `source`, for one record,
-    // or else to `partials`, read from the records in `sources`.
-    private void appendIncludes(StringBuilder out, ExposedEntity entity, Names n, String source, String failure) {
-        if (entity.relations().isEmpty()) {
+    private static String targetType(ExposedEntity entity, Names n) {
+        return "dataservice:toTargetType(" + n.description + ", fields, " + entity.targetType() + ")";
+    }
+
+    // Adds the to-many relations named in `fields` to the narrowed records: to `partial` for one record, or else to
+    // each of `partials`.
+    private void appendIncludes(StringBuilder out, ExposedEntity entity, Names n, boolean single, String failure) {
+        List<ExposedRelation> relations = entity.relations().stream().filter(ExposedRelation::many).toList();
+        if (relations.isEmpty()) {
             return;
         }
-        boolean single = source != null;
         out.append("            do {").append(NEWLINE);
-        for (ExposedRelation relation : entity.relations()) {
+        for (ExposedRelation relation : relations) {
             Names t = new Names(target(relation));
             String name = "\"" + unescape(relation.field()) + "\"";
-            boolean loop = relation.many() && !single;
-            String indent = loop ? "                        " : "                    ";
+            String indent = single ? "                    " : "                        ";
+            String partial = single ? "partial" : "partials[i]";
             out.append("                if dataservice:isIncluded(fields, ").append(name).append(") {").append(NEWLINE);
-            if (loop) {
-                out.append("                    foreach int i in 0 ..< sources.length() {").append(NEWLINE);
+            if (!single) {
+                out.append("                    foreach int i in 0 ..< partials.length() {").append(NEWLINE);
             }
-            String linked = single ? "[" + source + "]" : loop ? "[sources[i]]" : "sources";
             out.append(indent).append("dataservice:Query include = dataservice:toIncludeQuery(").append(NEWLINE)
-                    .append(indent).append("        ").append(n.description).append(", ").append(name).append(", ")
-                    .append(linked)
-                    .append(", self.pageConfig);").append(NEWLINE);
+                    .append(indent).append("        ").append(n.description).append(", ").append(name).append(", [")
+                    .append(partial).append("], self.pageConfig);").append(NEWLINE);
             out.append(indent).append(readType(t.entity))
                     .append(" includedRows = self.persistClient->/").append(t.resource).append("(")
                     .append(t.entity).append(",").append(NEWLINE);
-            out.append(indent).append("    whereClause = include.whereClause, orderByClause = include.orderByClause")
-                    .append(relation.many() ? "," + NEWLINE + indent + "    limitClause = include.limitClause" : "")
-                    .append(");").append(NEWLINE);
+            out.append(indent).append("    whereClause = include.whereClause, orderByClause = include.orderByClause,")
+                    .append(NEWLINE).append(indent).append("    limitClause = include.limitClause);").append(NEWLINE);
             out.append(indent).append(t.wire).append("[] included = check from ").append(t.entity)
                     .append(" row in ").append(checked("includedRows")).append(" select ").append(t.toWire("row"))
                     .append(";").append(NEWLINE);
-            if (relation.many()) {
-                out.append(indent).append("boolean includedMore = dataservice:trimToPage(included, include);")
-                        .append(NEWLINE);
-                out.append(indent).append("dataservice:attachMany(").append(NEWLINE).append(indent)
-                        .append("        ").append(single ? "partial" : "partials[i]").append(", ")
-                        .append(n.description).append(", ").append(name).append(", included, includedMore, fields);")
-                        .append(NEWLINE);
-                if (loop) {
-                    out.append("                    }").append(NEWLINE);
-                }
-            } else {
-                out.append(indent).append("dataservice:attachOne(").append(NEWLINE).append(indent).append("        ")
-                        .append(single ? "[partial], " + linked : "partials, sources").append(", ")
-                        .append(n.description).append(", ").append(name).append(", included, fields);").append(NEWLINE);
+            out.append(indent).append("boolean includedMore = dataservice:trimToPage(included, include);")
+                    .append(NEWLINE);
+            out.append(indent).append("dataservice:attachMany(").append(NEWLINE).append(indent)
+                    .append("        ").append(partial).append(", ")
+                    .append(n.description).append(", ").append(name).append(", included, includedMore, fields);")
+                    .append(NEWLINE);
+            if (!single) {
+                out.append("                    }").append(NEWLINE);
             }
             out.append("                }").append(NEWLINE);
         }

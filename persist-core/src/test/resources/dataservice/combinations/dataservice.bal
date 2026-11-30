@@ -54,6 +54,24 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "ReadItem");
         }
+        if fields is string[] {
+            stream<ReadItemOptionalized, persist:Error?> rows = self.persistClient->/readitems(
+                dataservice:toTargetType(dataserviceReadItemEntity, fields, ReadItemOptionalized),
+                whereClause = query.whereClause, orderByClause = query.orderByClause,
+                limitClause = query.limitClause, offsetClause = query.offsetClause
+            );
+            map<anydata>[]|persist:Error partials = from ReadItemOptionalized item in rows
+                select dataservice:toPartial(item, dataserviceReadItemEntity, fields);
+            if partials is persist:Error {
+                return dsHttp:toListError(partials, "ReadItem");
+            }
+            boolean hasMore = dataservice:trimToPage(partials, query);
+            ReadItemPartial[]|error converted = partials.cloneWithType();
+            if converted is error {
+                return dsHttp:toListError(converted, "ReadItem");
+            }
+            return <ReadItemPartialList>{items: converted, hasMore};
+        }
         stream<ReadItem, persist:Error?> rows = self.persistClient->/readitems(ReadItem,
             whereClause = query.whereClause, orderByClause = query.orderByClause,
             limitClause = query.limitClause, offsetClause = query.offsetClause
@@ -64,16 +82,6 @@ service http:InterceptableService /api on dataserviceListener {
             return dsHttp:toListError(items, "ReadItem");
         }
         boolean hasMore = dataservice:trimToPage(items, query);
-        if fields is string[] {
-            ReadItem[] sources = items;
-            map<anydata>[] partials = from ReadItem item in sources
-                select dataservice:selectFields(item, dataserviceReadItemEntity, fields);
-            ReadItemPartial[]|error converted = partials.cloneWithType();
-            if converted is error {
-                return dsHttp:toListError(converted, "ReadItem");
-            }
-            return <ReadItemPartialList>{items: converted, hasMore};
-        }
         return <ReadItemList>{items, hasMore};
     }
 
@@ -89,17 +97,23 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "ReadItem");
         }
-        ReadItem|persist:Error item = self.persistClient->/readitems/[id];
-        if item is persist:Error {
-            return dsHttp:toGetError(item, "ReadItem", [id]);
-        }
         if fields is string[] {
-            map<anydata> partial = dataservice:selectFields(item, dataserviceReadItemEntity, fields);
+            ReadItemOptionalized|persist:Error item = self.persistClient->/readitems/[id](
+                dataservice:toTargetType(dataserviceReadItemEntity, fields, ReadItemOptionalized)
+            );
+            if item is persist:Error {
+                return dsHttp:toGetError(item, "ReadItem", [id]);
+            }
+            map<anydata> partial = dataservice:toPartial(item, dataserviceReadItemEntity, fields);
             ReadItemPartial|error converted = partial.cloneWithType();
             if converted is error {
                 return dsHttp:toGetError(converted, "ReadItem", [id]);
             }
             return converted;
+        }
+        ReadItem|persist:Error item = self.persistClient->/readitems/[id];
+        if item is persist:Error {
+            return dsHttp:toGetError(item, "ReadItem", [id]);
         }
         return item;
     }
@@ -197,6 +211,24 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "ReadCreateItem");
         }
+        if fields is string[] {
+            stream<ReadCreateItemOptionalized, persist:Error?> rows = self.persistClient->/readcreateitems(
+                dataservice:toTargetType(dataserviceReadCreateItemEntity, fields, ReadCreateItemOptionalized),
+                whereClause = query.whereClause, orderByClause = query.orderByClause,
+                limitClause = query.limitClause, offsetClause = query.offsetClause
+            );
+            map<anydata>[]|persist:Error partials = from ReadCreateItemOptionalized item in rows
+                select dataservice:toPartial(item, dataserviceReadCreateItemEntity, fields);
+            if partials is persist:Error {
+                return dsHttp:toListError(partials, "ReadCreateItem");
+            }
+            boolean hasMore = dataservice:trimToPage(partials, query);
+            ReadCreateItemPartial[]|error converted = partials.cloneWithType();
+            if converted is error {
+                return dsHttp:toListError(converted, "ReadCreateItem");
+            }
+            return <ReadCreateItemPartialList>{items: converted, hasMore};
+        }
         stream<ReadCreateItem, persist:Error?> rows = self.persistClient->/readcreateitems(ReadCreateItem,
             whereClause = query.whereClause, orderByClause = query.orderByClause,
             limitClause = query.limitClause, offsetClause = query.offsetClause
@@ -207,16 +239,6 @@ service http:InterceptableService /api on dataserviceListener {
             return dsHttp:toListError(items, "ReadCreateItem");
         }
         boolean hasMore = dataservice:trimToPage(items, query);
-        if fields is string[] {
-            ReadCreateItem[] sources = items;
-            map<anydata>[] partials = from ReadCreateItem item in sources
-                select dataservice:selectFields(item, dataserviceReadCreateItemEntity, fields);
-            ReadCreateItemPartial[]|error converted = partials.cloneWithType();
-            if converted is error {
-                return dsHttp:toListError(converted, "ReadCreateItem");
-            }
-            return <ReadCreateItemPartialList>{items: converted, hasMore};
-        }
         return <ReadCreateItemList>{items, hasMore};
     }
 
@@ -232,17 +254,23 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "ReadCreateItem");
         }
-        ReadCreateItem|persist:Error item = self.persistClient->/readcreateitems/[id];
-        if item is persist:Error {
-            return dsHttp:toGetError(item, "ReadCreateItem", [id]);
-        }
         if fields is string[] {
-            map<anydata> partial = dataservice:selectFields(item, dataserviceReadCreateItemEntity, fields);
+            ReadCreateItemOptionalized|persist:Error item = self.persistClient->/readcreateitems/[id](
+                dataservice:toTargetType(dataserviceReadCreateItemEntity, fields, ReadCreateItemOptionalized)
+            );
+            if item is persist:Error {
+                return dsHttp:toGetError(item, "ReadCreateItem", [id]);
+            }
+            map<anydata> partial = dataservice:toPartial(item, dataserviceReadCreateItemEntity, fields);
             ReadCreateItemPartial|error converted = partial.cloneWithType();
             if converted is error {
                 return dsHttp:toGetError(converted, "ReadCreateItem", [id]);
             }
             return converted;
+        }
+        ReadCreateItem|persist:Error item = self.persistClient->/readcreateitems/[id];
+        if item is persist:Error {
+            return dsHttp:toGetError(item, "ReadCreateItem", [id]);
         }
         return item;
     }
@@ -310,6 +338,24 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "ReadUpdateItem");
         }
+        if fields is string[] {
+            stream<ReadUpdateItemOptionalized, persist:Error?> rows = self.persistClient->/readupdateitems(
+                dataservice:toTargetType(dataserviceReadUpdateItemEntity, fields, ReadUpdateItemOptionalized),
+                whereClause = query.whereClause, orderByClause = query.orderByClause,
+                limitClause = query.limitClause, offsetClause = query.offsetClause
+            );
+            map<anydata>[]|persist:Error partials = from ReadUpdateItemOptionalized item in rows
+                select dataservice:toPartial(item, dataserviceReadUpdateItemEntity, fields);
+            if partials is persist:Error {
+                return dsHttp:toListError(partials, "ReadUpdateItem");
+            }
+            boolean hasMore = dataservice:trimToPage(partials, query);
+            ReadUpdateItemPartial[]|error converted = partials.cloneWithType();
+            if converted is error {
+                return dsHttp:toListError(converted, "ReadUpdateItem");
+            }
+            return <ReadUpdateItemPartialList>{items: converted, hasMore};
+        }
         stream<ReadUpdateItem, persist:Error?> rows = self.persistClient->/readupdateitems(ReadUpdateItem,
             whereClause = query.whereClause, orderByClause = query.orderByClause,
             limitClause = query.limitClause, offsetClause = query.offsetClause
@@ -320,16 +366,6 @@ service http:InterceptableService /api on dataserviceListener {
             return dsHttp:toListError(items, "ReadUpdateItem");
         }
         boolean hasMore = dataservice:trimToPage(items, query);
-        if fields is string[] {
-            ReadUpdateItem[] sources = items;
-            map<anydata>[] partials = from ReadUpdateItem item in sources
-                select dataservice:selectFields(item, dataserviceReadUpdateItemEntity, fields);
-            ReadUpdateItemPartial[]|error converted = partials.cloneWithType();
-            if converted is error {
-                return dsHttp:toListError(converted, "ReadUpdateItem");
-            }
-            return <ReadUpdateItemPartialList>{items: converted, hasMore};
-        }
         return <ReadUpdateItemList>{items, hasMore};
     }
 
@@ -345,17 +381,23 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "ReadUpdateItem");
         }
-        ReadUpdateItem|persist:Error item = self.persistClient->/readupdateitems/[id];
-        if item is persist:Error {
-            return dsHttp:toGetError(item, "ReadUpdateItem", [id]);
-        }
         if fields is string[] {
-            map<anydata> partial = dataservice:selectFields(item, dataserviceReadUpdateItemEntity, fields);
+            ReadUpdateItemOptionalized|persist:Error item = self.persistClient->/readupdateitems/[id](
+                dataservice:toTargetType(dataserviceReadUpdateItemEntity, fields, ReadUpdateItemOptionalized)
+            );
+            if item is persist:Error {
+                return dsHttp:toGetError(item, "ReadUpdateItem", [id]);
+            }
+            map<anydata> partial = dataservice:toPartial(item, dataserviceReadUpdateItemEntity, fields);
             ReadUpdateItemPartial|error converted = partial.cloneWithType();
             if converted is error {
                 return dsHttp:toGetError(converted, "ReadUpdateItem", [id]);
             }
             return converted;
+        }
+        ReadUpdateItem|persist:Error item = self.persistClient->/readupdateitems/[id];
+        if item is persist:Error {
+            return dsHttp:toGetError(item, "ReadUpdateItem", [id]);
         }
         return item;
     }
@@ -400,6 +442,24 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "ReadDeleteItem");
         }
+        if fields is string[] {
+            stream<ReadDeleteItemOptionalized, persist:Error?> rows = self.persistClient->/readdeleteitems(
+                dataservice:toTargetType(dataserviceReadDeleteItemEntity, fields, ReadDeleteItemOptionalized),
+                whereClause = query.whereClause, orderByClause = query.orderByClause,
+                limitClause = query.limitClause, offsetClause = query.offsetClause
+            );
+            map<anydata>[]|persist:Error partials = from ReadDeleteItemOptionalized item in rows
+                select dataservice:toPartial(item, dataserviceReadDeleteItemEntity, fields);
+            if partials is persist:Error {
+                return dsHttp:toListError(partials, "ReadDeleteItem");
+            }
+            boolean hasMore = dataservice:trimToPage(partials, query);
+            ReadDeleteItemPartial[]|error converted = partials.cloneWithType();
+            if converted is error {
+                return dsHttp:toListError(converted, "ReadDeleteItem");
+            }
+            return <ReadDeleteItemPartialList>{items: converted, hasMore};
+        }
         stream<ReadDeleteItem, persist:Error?> rows = self.persistClient->/readdeleteitems(ReadDeleteItem,
             whereClause = query.whereClause, orderByClause = query.orderByClause,
             limitClause = query.limitClause, offsetClause = query.offsetClause
@@ -410,16 +470,6 @@ service http:InterceptableService /api on dataserviceListener {
             return dsHttp:toListError(items, "ReadDeleteItem");
         }
         boolean hasMore = dataservice:trimToPage(items, query);
-        if fields is string[] {
-            ReadDeleteItem[] sources = items;
-            map<anydata>[] partials = from ReadDeleteItem item in sources
-                select dataservice:selectFields(item, dataserviceReadDeleteItemEntity, fields);
-            ReadDeleteItemPartial[]|error converted = partials.cloneWithType();
-            if converted is error {
-                return dsHttp:toListError(converted, "ReadDeleteItem");
-            }
-            return <ReadDeleteItemPartialList>{items: converted, hasMore};
-        }
         return <ReadDeleteItemList>{items, hasMore};
     }
 
@@ -435,17 +485,23 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "ReadDeleteItem");
         }
-        ReadDeleteItem|persist:Error item = self.persistClient->/readdeleteitems/[id];
-        if item is persist:Error {
-            return dsHttp:toGetError(item, "ReadDeleteItem", [id]);
-        }
         if fields is string[] {
-            map<anydata> partial = dataservice:selectFields(item, dataserviceReadDeleteItemEntity, fields);
+            ReadDeleteItemOptionalized|persist:Error item = self.persistClient->/readdeleteitems/[id](
+                dataservice:toTargetType(dataserviceReadDeleteItemEntity, fields, ReadDeleteItemOptionalized)
+            );
+            if item is persist:Error {
+                return dsHttp:toGetError(item, "ReadDeleteItem", [id]);
+            }
+            map<anydata> partial = dataservice:toPartial(item, dataserviceReadDeleteItemEntity, fields);
             ReadDeleteItemPartial|error converted = partial.cloneWithType();
             if converted is error {
                 return dsHttp:toGetError(converted, "ReadDeleteItem", [id]);
             }
             return converted;
+        }
+        ReadDeleteItem|persist:Error item = self.persistClient->/readdeleteitems/[id];
+        if item is persist:Error {
+            return dsHttp:toGetError(item, "ReadDeleteItem", [id]);
         }
         return item;
     }
@@ -628,6 +684,24 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "ReadCreateUpdateItem");
         }
+        if fields is string[] {
+            stream<ReadCreateUpdateItemOptionalized, persist:Error?> rows = self.persistClient->/readcreateupdateitems(
+                dataservice:toTargetType(dataserviceReadCreateUpdateItemEntity, fields, ReadCreateUpdateItemOptionalized),
+                whereClause = query.whereClause, orderByClause = query.orderByClause,
+                limitClause = query.limitClause, offsetClause = query.offsetClause
+            );
+            map<anydata>[]|persist:Error partials = from ReadCreateUpdateItemOptionalized item in rows
+                select dataservice:toPartial(item, dataserviceReadCreateUpdateItemEntity, fields);
+            if partials is persist:Error {
+                return dsHttp:toListError(partials, "ReadCreateUpdateItem");
+            }
+            boolean hasMore = dataservice:trimToPage(partials, query);
+            ReadCreateUpdateItemPartial[]|error converted = partials.cloneWithType();
+            if converted is error {
+                return dsHttp:toListError(converted, "ReadCreateUpdateItem");
+            }
+            return <ReadCreateUpdateItemPartialList>{items: converted, hasMore};
+        }
         stream<ReadCreateUpdateItem, persist:Error?> rows = self.persistClient->/readcreateupdateitems(ReadCreateUpdateItem,
             whereClause = query.whereClause, orderByClause = query.orderByClause,
             limitClause = query.limitClause, offsetClause = query.offsetClause
@@ -638,16 +712,6 @@ service http:InterceptableService /api on dataserviceListener {
             return dsHttp:toListError(items, "ReadCreateUpdateItem");
         }
         boolean hasMore = dataservice:trimToPage(items, query);
-        if fields is string[] {
-            ReadCreateUpdateItem[] sources = items;
-            map<anydata>[] partials = from ReadCreateUpdateItem item in sources
-                select dataservice:selectFields(item, dataserviceReadCreateUpdateItemEntity, fields);
-            ReadCreateUpdateItemPartial[]|error converted = partials.cloneWithType();
-            if converted is error {
-                return dsHttp:toListError(converted, "ReadCreateUpdateItem");
-            }
-            return <ReadCreateUpdateItemPartialList>{items: converted, hasMore};
-        }
         return <ReadCreateUpdateItemList>{items, hasMore};
     }
 
@@ -663,17 +727,23 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "ReadCreateUpdateItem");
         }
-        ReadCreateUpdateItem|persist:Error item = self.persistClient->/readcreateupdateitems/[id];
-        if item is persist:Error {
-            return dsHttp:toGetError(item, "ReadCreateUpdateItem", [id]);
-        }
         if fields is string[] {
-            map<anydata> partial = dataservice:selectFields(item, dataserviceReadCreateUpdateItemEntity, fields);
+            ReadCreateUpdateItemOptionalized|persist:Error item = self.persistClient->/readcreateupdateitems/[id](
+                dataservice:toTargetType(dataserviceReadCreateUpdateItemEntity, fields, ReadCreateUpdateItemOptionalized)
+            );
+            if item is persist:Error {
+                return dsHttp:toGetError(item, "ReadCreateUpdateItem", [id]);
+            }
+            map<anydata> partial = dataservice:toPartial(item, dataserviceReadCreateUpdateItemEntity, fields);
             ReadCreateUpdateItemPartial|error converted = partial.cloneWithType();
             if converted is error {
                 return dsHttp:toGetError(converted, "ReadCreateUpdateItem", [id]);
             }
             return converted;
+        }
+        ReadCreateUpdateItem|persist:Error item = self.persistClient->/readcreateupdateitems/[id];
+        if item is persist:Error {
+            return dsHttp:toGetError(item, "ReadCreateUpdateItem", [id]);
         }
         return item;
     }
@@ -760,6 +830,24 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "ReadCreateDeleteItem");
         }
+        if fields is string[] {
+            stream<ReadCreateDeleteItemOptionalized, persist:Error?> rows = self.persistClient->/readcreatedeleteitems(
+                dataservice:toTargetType(dataserviceReadCreateDeleteItemEntity, fields, ReadCreateDeleteItemOptionalized),
+                whereClause = query.whereClause, orderByClause = query.orderByClause,
+                limitClause = query.limitClause, offsetClause = query.offsetClause
+            );
+            map<anydata>[]|persist:Error partials = from ReadCreateDeleteItemOptionalized item in rows
+                select dataservice:toPartial(item, dataserviceReadCreateDeleteItemEntity, fields);
+            if partials is persist:Error {
+                return dsHttp:toListError(partials, "ReadCreateDeleteItem");
+            }
+            boolean hasMore = dataservice:trimToPage(partials, query);
+            ReadCreateDeleteItemPartial[]|error converted = partials.cloneWithType();
+            if converted is error {
+                return dsHttp:toListError(converted, "ReadCreateDeleteItem");
+            }
+            return <ReadCreateDeleteItemPartialList>{items: converted, hasMore};
+        }
         stream<ReadCreateDeleteItem, persist:Error?> rows = self.persistClient->/readcreatedeleteitems(ReadCreateDeleteItem,
             whereClause = query.whereClause, orderByClause = query.orderByClause,
             limitClause = query.limitClause, offsetClause = query.offsetClause
@@ -770,16 +858,6 @@ service http:InterceptableService /api on dataserviceListener {
             return dsHttp:toListError(items, "ReadCreateDeleteItem");
         }
         boolean hasMore = dataservice:trimToPage(items, query);
-        if fields is string[] {
-            ReadCreateDeleteItem[] sources = items;
-            map<anydata>[] partials = from ReadCreateDeleteItem item in sources
-                select dataservice:selectFields(item, dataserviceReadCreateDeleteItemEntity, fields);
-            ReadCreateDeleteItemPartial[]|error converted = partials.cloneWithType();
-            if converted is error {
-                return dsHttp:toListError(converted, "ReadCreateDeleteItem");
-            }
-            return <ReadCreateDeleteItemPartialList>{items: converted, hasMore};
-        }
         return <ReadCreateDeleteItemList>{items, hasMore};
     }
 
@@ -795,17 +873,23 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "ReadCreateDeleteItem");
         }
-        ReadCreateDeleteItem|persist:Error item = self.persistClient->/readcreatedeleteitems/[id];
-        if item is persist:Error {
-            return dsHttp:toGetError(item, "ReadCreateDeleteItem", [id]);
-        }
         if fields is string[] {
-            map<anydata> partial = dataservice:selectFields(item, dataserviceReadCreateDeleteItemEntity, fields);
+            ReadCreateDeleteItemOptionalized|persist:Error item = self.persistClient->/readcreatedeleteitems/[id](
+                dataservice:toTargetType(dataserviceReadCreateDeleteItemEntity, fields, ReadCreateDeleteItemOptionalized)
+            );
+            if item is persist:Error {
+                return dsHttp:toGetError(item, "ReadCreateDeleteItem", [id]);
+            }
+            map<anydata> partial = dataservice:toPartial(item, dataserviceReadCreateDeleteItemEntity, fields);
             ReadCreateDeleteItemPartial|error converted = partial.cloneWithType();
             if converted is error {
                 return dsHttp:toGetError(converted, "ReadCreateDeleteItem", [id]);
             }
             return converted;
+        }
+        ReadCreateDeleteItem|persist:Error item = self.persistClient->/readcreatedeleteitems/[id];
+        if item is persist:Error {
+            return dsHttp:toGetError(item, "ReadCreateDeleteItem", [id]);
         }
         return item;
     }
@@ -886,6 +970,24 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "ReadUpdateDeleteItem");
         }
+        if fields is string[] {
+            stream<ReadUpdateDeleteItemOptionalized, persist:Error?> rows = self.persistClient->/readupdatedeleteitems(
+                dataservice:toTargetType(dataserviceReadUpdateDeleteItemEntity, fields, ReadUpdateDeleteItemOptionalized),
+                whereClause = query.whereClause, orderByClause = query.orderByClause,
+                limitClause = query.limitClause, offsetClause = query.offsetClause
+            );
+            map<anydata>[]|persist:Error partials = from ReadUpdateDeleteItemOptionalized item in rows
+                select dataservice:toPartial(item, dataserviceReadUpdateDeleteItemEntity, fields);
+            if partials is persist:Error {
+                return dsHttp:toListError(partials, "ReadUpdateDeleteItem");
+            }
+            boolean hasMore = dataservice:trimToPage(partials, query);
+            ReadUpdateDeleteItemPartial[]|error converted = partials.cloneWithType();
+            if converted is error {
+                return dsHttp:toListError(converted, "ReadUpdateDeleteItem");
+            }
+            return <ReadUpdateDeleteItemPartialList>{items: converted, hasMore};
+        }
         stream<ReadUpdateDeleteItem, persist:Error?> rows = self.persistClient->/readupdatedeleteitems(ReadUpdateDeleteItem,
             whereClause = query.whereClause, orderByClause = query.orderByClause,
             limitClause = query.limitClause, offsetClause = query.offsetClause
@@ -896,16 +998,6 @@ service http:InterceptableService /api on dataserviceListener {
             return dsHttp:toListError(items, "ReadUpdateDeleteItem");
         }
         boolean hasMore = dataservice:trimToPage(items, query);
-        if fields is string[] {
-            ReadUpdateDeleteItem[] sources = items;
-            map<anydata>[] partials = from ReadUpdateDeleteItem item in sources
-                select dataservice:selectFields(item, dataserviceReadUpdateDeleteItemEntity, fields);
-            ReadUpdateDeleteItemPartial[]|error converted = partials.cloneWithType();
-            if converted is error {
-                return dsHttp:toListError(converted, "ReadUpdateDeleteItem");
-            }
-            return <ReadUpdateDeleteItemPartialList>{items: converted, hasMore};
-        }
         return <ReadUpdateDeleteItemList>{items, hasMore};
     }
 
@@ -921,17 +1013,23 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "ReadUpdateDeleteItem");
         }
-        ReadUpdateDeleteItem|persist:Error item = self.persistClient->/readupdatedeleteitems/[id];
-        if item is persist:Error {
-            return dsHttp:toGetError(item, "ReadUpdateDeleteItem", [id]);
-        }
         if fields is string[] {
-            map<anydata> partial = dataservice:selectFields(item, dataserviceReadUpdateDeleteItemEntity, fields);
+            ReadUpdateDeleteItemOptionalized|persist:Error item = self.persistClient->/readupdatedeleteitems/[id](
+                dataservice:toTargetType(dataserviceReadUpdateDeleteItemEntity, fields, ReadUpdateDeleteItemOptionalized)
+            );
+            if item is persist:Error {
+                return dsHttp:toGetError(item, "ReadUpdateDeleteItem", [id]);
+            }
+            map<anydata> partial = dataservice:toPartial(item, dataserviceReadUpdateDeleteItemEntity, fields);
             ReadUpdateDeleteItemPartial|error converted = partial.cloneWithType();
             if converted is error {
                 return dsHttp:toGetError(converted, "ReadUpdateDeleteItem", [id]);
             }
             return converted;
+        }
+        ReadUpdateDeleteItem|persist:Error item = self.persistClient->/readupdatedeleteitems/[id];
+        if item is persist:Error {
+            return dsHttp:toGetError(item, "ReadUpdateDeleteItem", [id]);
         }
         return item;
     }
@@ -1061,6 +1159,24 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "ReadCreateUpdateDeleteItem");
         }
+        if fields is string[] {
+            stream<ReadCreateUpdateDeleteItemOptionalized, persist:Error?> rows = self.persistClient->/readcreateupdatedeleteitems(
+                dataservice:toTargetType(dataserviceReadCreateUpdateDeleteItemEntity, fields, ReadCreateUpdateDeleteItemOptionalized),
+                whereClause = query.whereClause, orderByClause = query.orderByClause,
+                limitClause = query.limitClause, offsetClause = query.offsetClause
+            );
+            map<anydata>[]|persist:Error partials = from ReadCreateUpdateDeleteItemOptionalized item in rows
+                select dataservice:toPartial(item, dataserviceReadCreateUpdateDeleteItemEntity, fields);
+            if partials is persist:Error {
+                return dsHttp:toListError(partials, "ReadCreateUpdateDeleteItem");
+            }
+            boolean hasMore = dataservice:trimToPage(partials, query);
+            ReadCreateUpdateDeleteItemPartial[]|error converted = partials.cloneWithType();
+            if converted is error {
+                return dsHttp:toListError(converted, "ReadCreateUpdateDeleteItem");
+            }
+            return <ReadCreateUpdateDeleteItemPartialList>{items: converted, hasMore};
+        }
         stream<ReadCreateUpdateDeleteItem, persist:Error?> rows = self.persistClient->/readcreateupdatedeleteitems(ReadCreateUpdateDeleteItem,
             whereClause = query.whereClause, orderByClause = query.orderByClause,
             limitClause = query.limitClause, offsetClause = query.offsetClause
@@ -1071,16 +1187,6 @@ service http:InterceptableService /api on dataserviceListener {
             return dsHttp:toListError(items, "ReadCreateUpdateDeleteItem");
         }
         boolean hasMore = dataservice:trimToPage(items, query);
-        if fields is string[] {
-            ReadCreateUpdateDeleteItem[] sources = items;
-            map<anydata>[] partials = from ReadCreateUpdateDeleteItem item in sources
-                select dataservice:selectFields(item, dataserviceReadCreateUpdateDeleteItemEntity, fields);
-            ReadCreateUpdateDeleteItemPartial[]|error converted = partials.cloneWithType();
-            if converted is error {
-                return dsHttp:toListError(converted, "ReadCreateUpdateDeleteItem");
-            }
-            return <ReadCreateUpdateDeleteItemPartialList>{items: converted, hasMore};
-        }
         return <ReadCreateUpdateDeleteItemList>{items, hasMore};
     }
 
@@ -1096,17 +1202,23 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "ReadCreateUpdateDeleteItem");
         }
-        ReadCreateUpdateDeleteItem|persist:Error item = self.persistClient->/readcreateupdatedeleteitems/[id];
-        if item is persist:Error {
-            return dsHttp:toGetError(item, "ReadCreateUpdateDeleteItem", [id]);
-        }
         if fields is string[] {
-            map<anydata> partial = dataservice:selectFields(item, dataserviceReadCreateUpdateDeleteItemEntity, fields);
+            ReadCreateUpdateDeleteItemOptionalized|persist:Error item = self.persistClient->/readcreateupdatedeleteitems/[id](
+                dataservice:toTargetType(dataserviceReadCreateUpdateDeleteItemEntity, fields, ReadCreateUpdateDeleteItemOptionalized)
+            );
+            if item is persist:Error {
+                return dsHttp:toGetError(item, "ReadCreateUpdateDeleteItem", [id]);
+            }
+            map<anydata> partial = dataservice:toPartial(item, dataserviceReadCreateUpdateDeleteItemEntity, fields);
             ReadCreateUpdateDeleteItemPartial|error converted = partial.cloneWithType();
             if converted is error {
                 return dsHttp:toGetError(converted, "ReadCreateUpdateDeleteItem", [id]);
             }
             return converted;
+        }
+        ReadCreateUpdateDeleteItem|persist:Error item = self.persistClient->/readcreateupdatedeleteitems/[id];
+        if item is persist:Error {
+            return dsHttp:toGetError(item, "ReadCreateUpdateDeleteItem", [id]);
         }
         return item;
     }

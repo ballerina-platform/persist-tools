@@ -55,13 +55,14 @@ public final class ExposedEntity {
     private final Map<String, List<String>> constraints;
     private final Map<String, String> foreignKeys;
     private final List<String> keyOrder;
+    private final String targetType;
 
     private ExposedEntity(String name, String resourceName, EnumSet<Operation> operations,
                           List<ServiceField> fields, List<ServiceField> insertFields,
                           List<ServiceField> updateFields, List<String> doc, List<Column> columns,
                           List<ExposedRelation> relations, Map<Operation, List<String>> scopes,
                           Map<String, List<String>> constraints, Map<String, String> foreignKeys,
-                          List<String> keyOrder) {
+                          List<String> keyOrder, String targetType) {
         this.name = name;
         this.resourceName = resourceName;
         this.operations = EnumSet.copyOf(operations);
@@ -75,6 +76,7 @@ public final class ExposedEntity {
         this.constraints = constraints;
         this.foreignKeys = foreignKeys;
         this.keyOrder = keyOrder;
+        this.targetType = targetType;
     }
 
     /**
@@ -143,10 +145,12 @@ public final class ExposedEntity {
         }
         List<String> keyOrder = entity.getKeys().stream().map(EntityField::getFieldName).toList();
         boolean generated = entity.getFields().stream().anyMatch(EntityField::isDbGenerated);
+        boolean related = entity.getFields().stream().anyMatch(field -> field.getRelation() != null);
         return new ExposedEntity(entity.getEntityName(), entity.getClientResourceName(), operations,
                 List.copyOf(fields), generated ? List.copyOf(insertFields) : null, List.copyOf(updateFields),
                 List.copyOf(doc), inKeyOrder(columns, keyOrder), List.of(), Map.of(), Map.copyOf(constraints),
-                Map.copyOf(foreignKeys), keyOrder);
+                Map.copyOf(foreignKeys), keyOrder,
+                entity.getEntityName() + (related ? "WithRelations" : "Optionalized"));
     }
 
     // `ballerina/dataservice` pairs key values with the key columns by position, so the key columns follow the
@@ -177,7 +181,7 @@ public final class ExposedEntity {
      */
     public ExposedEntity withRelations(List<ExposedRelation> readable) {
         return new ExposedEntity(name, resourceName, operations, fields, insertFields, updateFields, doc, columns,
-                List.copyOf(readable), scopes, constraints, foreignKeys, keyOrder);
+                List.copyOf(readable), scopes, constraints, foreignKeys, keyOrder, targetType);
     }
 
     /**
@@ -188,7 +192,7 @@ public final class ExposedEntity {
      */
     public ExposedEntity withScopes(Map<Operation, List<String>> listed) {
         return new ExposedEntity(name, resourceName, operations, fields, insertFields, updateFields, doc, columns,
-                relations, Map.copyOf(listed), constraints, foreignKeys, keyOrder);
+                relations, Map.copyOf(listed), constraints, foreignKeys, keyOrder, targetType);
     }
 
     /**
@@ -200,7 +204,7 @@ public final class ExposedEntity {
     public ExposedEntity withFieldDocs(Map<String, String> lines) {
         return new ExposedEntity(name, resourceName, operations, withDocs(fields, lines),
                 insertFields == null ? null : withDocs(insertFields, lines), withDocs(updateFields, lines), doc,
-                columns, relations, scopes, constraints, foreignKeys, keyOrder);
+                columns, relations, scopes, constraints, foreignKeys, keyOrder, targetType);
     }
 
     private static List<ServiceField> withDocs(List<ServiceField> fields, Map<String, String> lines) {
@@ -255,6 +259,16 @@ public final class ExposedEntity {
      */
     public String name() {
         return name;
+    }
+
+    /**
+     * Returns the persist type that a read of the entity narrows: the entity with every field optional, and with its
+     * relations when it has any.
+     *
+     * @return the type name, such as `EmployeeWithRelations`
+     */
+    public String targetType() {
+        return targetType;
     }
 
     /**

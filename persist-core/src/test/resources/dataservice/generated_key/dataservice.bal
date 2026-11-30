@@ -54,6 +54,24 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "Ticket");
         }
+        if fields is string[] {
+            stream<TicketOptionalized, persist:Error?> rows = self.persistClient->/tickets(
+                dataservice:toTargetType(dataserviceTicketEntity, fields, TicketOptionalized),
+                whereClause = query.whereClause, orderByClause = query.orderByClause,
+                limitClause = query.limitClause, offsetClause = query.offsetClause
+            );
+            map<anydata>[]|persist:Error partials = from TicketOptionalized item in rows
+                select dataservice:toPartial(item, dataserviceTicketEntity, fields);
+            if partials is persist:Error {
+                return dsHttp:toListError(partials, "Ticket");
+            }
+            boolean hasMore = dataservice:trimToPage(partials, query);
+            TicketPartial[]|error converted = partials.cloneWithType();
+            if converted is error {
+                return dsHttp:toListError(converted, "Ticket");
+            }
+            return <TicketPartialList>{items: converted, hasMore};
+        }
         stream<Ticket, persist:Error?> rows = self.persistClient->/tickets(Ticket,
             whereClause = query.whereClause, orderByClause = query.orderByClause,
             limitClause = query.limitClause, offsetClause = query.offsetClause
@@ -64,16 +82,6 @@ service http:InterceptableService /api on dataserviceListener {
             return dsHttp:toListError(items, "Ticket");
         }
         boolean hasMore = dataservice:trimToPage(items, query);
-        if fields is string[] {
-            TicketPayload[] sources = items;
-            map<anydata>[] partials = from TicketPayload item in sources
-                select dataservice:selectFields(item, dataserviceTicketEntity, fields);
-            TicketPartial[]|error converted = partials.cloneWithType();
-            if converted is error {
-                return dsHttp:toListError(converted, "Ticket");
-            }
-            return <TicketPartialList>{items: converted, hasMore};
-        }
         return <TicketList>{items, hasMore};
     }
 
@@ -89,18 +97,23 @@ service http:InterceptableService /api on dataserviceListener {
         if invalidFields is dataservice:DataserviceError {
             return dsHttp:toQueryError(invalidFields, "Ticket");
         }
-        Ticket|persist:Error item = self.persistClient->/tickets/[id];
-        if item is persist:Error {
-            return dsHttp:toGetError(item, "Ticket", [id]);
-        }
         if fields is string[] {
-            TicketPayload itemPayload = transformTicketToPayload(item);
-            map<anydata> partial = dataservice:selectFields(itemPayload, dataserviceTicketEntity, fields);
+            TicketOptionalized|persist:Error item = self.persistClient->/tickets/[id](
+                dataservice:toTargetType(dataserviceTicketEntity, fields, TicketOptionalized)
+            );
+            if item is persist:Error {
+                return dsHttp:toGetError(item, "Ticket", [id]);
+            }
+            map<anydata> partial = dataservice:toPartial(item, dataserviceTicketEntity, fields);
             TicketPartial|error converted = partial.cloneWithType();
             if converted is error {
                 return dsHttp:toGetError(converted, "Ticket", [id]);
             }
             return converted;
+        }
+        Ticket|persist:Error item = self.persistClient->/tickets/[id];
+        if item is persist:Error {
+            return dsHttp:toGetError(item, "Ticket", [id]);
         }
         return transformTicketToPayload(item);
     }
