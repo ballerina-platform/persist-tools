@@ -1225,6 +1225,29 @@ public class ToolingGenerateTest {
         assertGeneratedSources("tool_test_generate_127_doc_comments");
     }
 
+    @Test(enabled = true)
+    @Description("PostgreSQL and MSSQL scripts index the foreign keys that no key, unique constraint or declared " +
+            "index covers, and the MySQL script is unchanged")
+    public void testGenerateForeignKeyIndexes() {
+        String subDir = "tool_test_generate_128_foreign_key_index";
+        updateOutputBallerinaToml(subDir);
+        executeGenerateCommand(subDir, "--datastore", "mysql", "--module", "entities", "--with-init-params");
+        executeGenerateCommand(subDir, "--datastore", "mssql", "--module", "mssql_entities", "--with-init-params");
+        executeGenerateCommand(subDir, "--datastore", "postgresql", "--module", "postgresql_entities",
+                "--with-init-params");
+        assertGeneratedSources(subDir);
+    }
+
+    @Test(enabled = true)
+    @Description("A model pulled from a database with foreign key indexes keeps the index names and gets no " +
+            "second index on an indexed foreign key")
+    public void testGenerateForeignKeyIndexesOfPulledModel() {
+        String subDir = "tool_test_generate_129_pulled_foreign_key_index";
+        updateOutputBallerinaToml(subDir);
+        executeGenerateCommand(subDir, "--datastore", "postgresql", "--module", "entities", "--with-init-params");
+        assertGeneratedSources(subDir);
+    }
+
     // Multi-model support tests
 
     @Test

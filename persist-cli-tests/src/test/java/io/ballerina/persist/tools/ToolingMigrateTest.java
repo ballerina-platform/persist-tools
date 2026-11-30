@@ -82,6 +82,19 @@ public class ToolingMigrateTest {
         }
     }
 
+    @Test
+    @Description("Migrating for a datastore other than MySQL writes no migration")
+    public void testMigrateUnsupportedDatastore() throws IOException {
+        String subDir = "tool_test_migrate_unsupported_datastore";
+        executeCommandWithDatastore(subDir, "postgresql", "secondMigration");
+        executeCommandWithDatastore(subDir, "mssql", "secondMigration");
+        try (Stream<Path> migrations = Files.list(Paths.get(GENERATED_SOURCES_DIRECTORY, subDir, "persist",
+                "migrations"))) {
+            Assert.assertEquals(migrations.map(path -> String.valueOf(path.getFileName())).toList(),
+                    List.of("20240329101708_firstMigration"));
+        }
+    }
+
     @Test(enabled = true)
     @Description("Rename a table and migrate")
     public void testMigrateRenameTable() {
@@ -423,6 +436,21 @@ public class ToolingMigrateTest {
                         .newInstance(sourcePath.toAbsolutePath().toString());
                 new CommandLine(persistCmd).parseArgs(migrationLabel);
                 persistCmd.execute();
+        } catch (ClassNotFoundException | IllegalAccessException | InstantiationException |
+                 NoSuchMethodException | InvocationTargetException e) {
+            errStream.println(e.getMessage());
+        }
+    }
+
+    private void executeCommandWithDatastore(String subDir, String datastore, String migrationLabel) {
+        Class<?> persistClass;
+        Path sourcePath = Paths.get(GENERATED_SOURCES_DIRECTORY, subDir);
+        try {
+            persistClass = Class.forName("io.ballerina.persist.cmd.Migrate");
+            Migrate persistCmd = (Migrate) persistClass.getDeclaredConstructor(String.class)
+                    .newInstance(sourcePath.toAbsolutePath().toString());
+            new CommandLine(persistCmd).parseArgs("--datastore", datastore, migrationLabel);
+            persistCmd.execute();
         } catch (ClassNotFoundException | IllegalAccessException | InstantiationException |
                  NoSuchMethodException | InvocationTargetException e) {
             errStream.println(e.getMessage());

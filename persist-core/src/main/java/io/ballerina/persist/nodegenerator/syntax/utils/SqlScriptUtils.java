@@ -30,14 +30,17 @@ import io.ballerina.persist.models.Relation;
 import io.ballerina.persist.models.SqlType;
 import io.ballerina.persist.nodegenerator.syntax.constants.BalSyntaxConstants;
 
+import java.nio.charset.StandardCharsets;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Queue;
@@ -67,6 +70,10 @@ public class SqlScriptUtils {
     private static final String ENUM_END_SCRIPT = ")";
 
     private static final String SINGLE_QUOTE = "'";
+    private static final String INDEX_NAME_PREFIX = "idx";
+    private static final String INDEX_NAME_SEPARATOR = "_";
+    private static final int POSTGRESQL_IDENTIFIER_MAX_BYTES = 63;
+    private static final int MSSQL_IDENTIFIER_MAX_LENGTH = 128;
 
     private SqlScriptUtils() {}
 
@@ -86,6 +93,12 @@ public class SqlScriptUtils {
         }
         //generate create index
         List<String> indexScripts = new ArrayList<>();
+        Set<String> indexNames = new HashSet<>();
+        for (Entity entity : entities) {
+            entity.getIndexes().forEach(index -> indexNames.add(index.getIndexName().toLowerCase(Locale.ENGLISH)));
+            entity.getUniqueIndexes().forEach(index ->
+                    indexNames.add(index.getIndexName().toLowerCase(Locale.ENGLISH)));
+        }
         for (Entity entity : entities) {
             entity.getIndexes().forEach(index -> {
                 indexScripts.add(
@@ -97,6 +110,9 @@ public class SqlScriptUtils {
                         generateCreateIndexQuery(index, entity, datasource, index.isUnique())
                 );
             });
+            if (isForeignKeyIndexRequired(datasource) && !entity.containsUnsupportedTypes()) {
+                indexScripts.addAll(generateForeignKeyIndexQueries(entity, datasource, indexNames));
+            }
         }
         List<String> scripts = new ArrayList<>(Arrays.asList(
                 rearrangeScriptsWithReference(tableScripts.keySet(), referenceTables, tableScripts)));
@@ -119,14 +135,109 @@ public class SqlScriptUtils {
     }
 
     private static String generateCreateIndexQuery(Index index, Entity entity, String datasource, boolean unique) {
+        return generateCreateIndexQuery(index.getIndexName(), getColumnNames(index.getFields()), entity, datasource,
+                unique);
+    }
+
+    private static String generateCreateIndexQuery(String indexName, List<String> columnNames, Entity entity,
+                                                   String datasource, boolean unique) {
         String tableName = getTableNameWithSchema(entity, datasource);
         return MessageFormat.format("CREATE{0} INDEX {1} ON {2} ({3});",
                 unique ? " UNIQUE" : "",
-                escape(index.getIndexName(), datasource),
+                escape(indexName, datasource),
                 tableName,
-                index.getFields().stream()
-                        .map(field -> escape(removeSingleQuote(field.getFieldColumnName()), datasource))
+                columnNames.stream()
+                        .map(columnName -> escape(columnName, datasource))
                         .reduce((s1, s2) -> s1 + COMMA_WITH_SPACE + s2).orElse(""));
+    }
+
+    private static boolean isForeignKeyIndexRequired(String datasource) {
+        // MySQL indexes foreign key columns on its own.
+        return datasource.equals(POSTGRESQL_DB) || datasource.equals(MSSQL_DB);
+    }
+
+    private static List<String> generateForeignKeyIndexQueries(Entity entity, String datasource,
+                                                               Set<String> indexNames) {
+        List<String> indexScripts = new ArrayList<>();
+        List<EntityField> ownerFields = entity.getFields().stream().filter(entityField ->
+                entityField.getRelation() != null && entityField.getRelation().isOwner()).toList();
+        List<String> associations = ownerFields.stream().map(EntityField::getFieldType).toList();
+        for (int i = 0; i < ownerFields.size(); i++) {
+            Relation relation = ownerFields.get(i).getRelation();
+            Entity assocEntity = relation.getAssocEntity();
+            if (assocEntity.containsUnsupportedTypes()) {
+                continue;
+            }
+            EntityField assocEntityField = getMapOfRelationFields(assocEntity, false).get(entity.getEntityName())
+                    .get(findOccurrence(associations, i));
+            // a one-to-one foreign key is indexed by its unique constraint
+            if (assocEntityField.getRelation().getRelationType().equals(Relation.RelationType.ONE)) {
+                continue;
+            }
+            List<String> foreignKeyColumns = relation.getKeyColumns().stream()
+                    .map(key -> removeSingleQuote(key.getColumnName())).toList();
+            if (isForeignKeyIndexed(entity, foreignKeyColumns)) {
+                continue;
+            }
+            String indexName = getForeignKeyIndexName(removeSingleQuote(entity.getTableName()), foreignKeyColumns,
+                    datasource, indexNames);
+            indexScripts.add(generateCreateIndexQuery(indexName, foreignKeyColumns, entity, datasource, false));
+        }
+        return indexScripts;
+    }
+
+    private static boolean isForeignKeyIndexed(Entity entity, List<String> foreignKeyColumns) {
+        if (startsWithColumns(getColumnNames(entity.getKeys()), foreignKeyColumns)) {
+            return true;
+        }
+        return entity.getIndexes().stream()
+                .anyMatch(index -> startsWithColumns(getColumnNames(index.getFields()), foreignKeyColumns)) ||
+                entity.getUniqueIndexes().stream()
+                        .anyMatch(index -> startsWithColumns(getColumnNames(index.getFields()), foreignKeyColumns));
+    }
+
+    private static boolean startsWithColumns(List<String> indexColumns, List<String> columns) {
+        // an equality lookup on the columns uses the index whatever their order within its leading part
+        return indexColumns.size() >= columns.size() &&
+                new HashSet<>(indexColumns.subList(0, columns.size())).equals(new HashSet<>(columns));
+    }
+
+    private static List<String> getColumnNames(List<EntityField> fields) {
+        return fields.stream().map(field -> removeSingleQuote(field.getFieldColumnName())).toList();
+    }
+
+    private static String getForeignKeyIndexName(String tableName, List<String> foreignKeyColumns,
+                                                 String datasource, Set<String> indexNames) {
+        String baseName = (INDEX_NAME_PREFIX + INDEX_NAME_SEPARATOR + tableName + INDEX_NAME_SEPARATOR +
+                String.join(INDEX_NAME_SEPARATOR, foreignKeyColumns)).toLowerCase(Locale.ENGLISH);
+        String indexName = fitIdentifierLength(baseName, datasource);
+        // PostgreSQL index names are unique within a schema, so the names of all the tables are considered
+        for (int suffix = 1; !indexNames.add(indexName); suffix++) {
+            indexName = fitIdentifierLength(baseName + INDEX_NAME_SEPARATOR + suffix, datasource);
+        }
+        return indexName;
+    }
+
+    private static String fitIdentifierLength(String name, String datasource) {
+        if (getIdentifierLength(name, datasource) <= getIdentifierMaxLength(datasource)) {
+            return name;
+        }
+        String hash = INDEX_NAME_SEPARATOR + String.format("%08x", name.hashCode());
+        int maxLength = getIdentifierMaxLength(datasource) - hash.length();
+        String truncatedName = name.substring(0, Math.min(name.length(), maxLength));
+        while (getIdentifierLength(truncatedName, datasource) > maxLength) {
+            truncatedName = truncatedName.substring(0, truncatedName.length() - 1);
+        }
+        return truncatedName + hash;
+    }
+
+    private static int getIdentifierMaxLength(String datasource) {
+        return datasource.equals(POSTGRESQL_DB) ? POSTGRESQL_IDENTIFIER_MAX_BYTES : MSSQL_IDENTIFIER_MAX_LENGTH;
+    }
+
+    private static int getIdentifierLength(String name, String datasource) {
+        // PostgreSQL limits identifiers by bytes, MSSQL by characters
+        return datasource.equals(POSTGRESQL_DB) ? name.getBytes(StandardCharsets.UTF_8).length : name.length();
     }
 
     public static String getTableNameWithSchema(Entity entity, String datasource) {

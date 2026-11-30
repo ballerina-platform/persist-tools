@@ -49,3 +49,8 @@ CREATE TABLE [Comment] (
 );
 
 
+CREATE INDEX [idx_post_userid] ON [Post] ([userId]);
+CREATE INDEX [idx_follow_leaderid] ON [Follow] ([leaderId]);
+CREATE INDEX [idx_follow_followerid] ON [Follow] ([followerId]);
+CREATE INDEX [idx_comment_userid] ON [Comment] ([userId]);
+CREATE INDEX [idx_comment_postid] ON [Comment] ([postId]);

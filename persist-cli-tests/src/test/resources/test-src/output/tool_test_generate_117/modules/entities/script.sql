@@ -21,3 +21,4 @@ CREATE TABLE [Employee] (
 );
 
 
+CREATE INDEX [idx_employee_companyid] ON [Employee] ([companyId]);
