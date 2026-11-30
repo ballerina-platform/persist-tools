@@ -110,6 +110,33 @@ function testIncludedToManyIsCapped() returns error? {
     test:assertEquals(check body.members.hasMore, true);
 }
 
+@test:Config {dependsOn: [testIncludedToManyIsCapped]}
+function testIncludedToManyOfAPage() returns error? {
+    json body = check get("/api/teams?fields=name,members.name");
+    json[] teams = <json[]>check body.items;
+    test:assertEquals(teams.length(), 2);
+    test:assertEquals(check teams[0].members, {
+        items: [
+            {code: "A", seq: 1, name: "Ann"},
+            {code: "B", seq: 1, name: "Bob"},
+            {code: "C", seq: 2, name: "Cy"}
+        ],
+        hasMore: false
+    });
+    json[] capped = <json[]>check teams[1].members.items;
+    test:assertEquals(capped.length(), 5);
+    test:assertEquals(check capped[0].code, "D");
+    test:assertEquals(check teams[1].members.hasMore, true);
+    test:assertEquals(check get("/api/members?fields=tasks.title&size=3"), {
+        items: [
+            {code: "A", seq: 1, tasks: {items: [{id: 1, title: "Plan"}, {id: 2, title: "Build"}], hasMore: false}},
+            {code: "B", seq: 1, tasks: {items: [], hasMore: false}},
+            {code: "C", seq: 2, tasks: {items: [{id: 3, title: "Test"}], hasMore: false}}
+        ],
+        hasMore: true
+    });
+}
+
 function created(string path, json body) returns error? {
     http:Response response = check send("POST", path, body);
     test:assertEquals(response.statusCode, 201, check response.getTextPayload());

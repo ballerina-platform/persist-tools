@@ -123,7 +123,7 @@ public class ToolingDataServiceTest {
                 user = "sa"
                 password = ""
                 """.replace("{init}", init.toString().replace('\\', '/')));
-        assertTestsPassed(bal(project, Map.of("TZ", "UTC"), "test", "--offline"), 64);
+        assertTestsPassed(bal(project, Map.of("TZ", "UTC"), "test", "--offline"), 65);
     }
 
     @Test(description = "Authentication, scopes and relation checks of a service with auth, against H2")
@@ -463,7 +463,8 @@ public class ToolingDataServiceTest {
     @DataProvider
     public Object[][] goldenModels() {
         return new Object[][]{{"auth", true}, {"combinations", false}, {"composite", false}, {"employees", false},
-                {"generated_key", false}, {"key_relations", false}, {"rules", false}, {"wire", false}};
+                {"generated_key", false}, {"key_relations", false}, {"rules", false}, {"tables", false},
+                {"wire", false}};
     }
 
     @Test(dataProvider = "graphqlGoldenModels", description = "Each model of the GraphQL generator's expected " +

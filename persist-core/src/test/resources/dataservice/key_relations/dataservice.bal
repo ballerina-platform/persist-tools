@@ -67,20 +67,16 @@ service http:InterceptableService /api on dataserviceListener {
             }
             boolean hasMore = dataservice:trimToPage(partials, query);
             do {
-                if dataservice:isIncluded(fields, "memberships") {
-                    foreach int i in 0 ..< partials.length() {
-                        dataservice:Query include = dataservice:toIncludeQuery(
-                                dataserviceEmployeeEntity, "memberships", [partials[i]], self.pageConfig);
-                        stream<ProjectMember, persist:Error?> includedRows = self.persistClient->/projectmembers(ProjectMember,
-                            whereClause = include.whereClause, orderByClause = include.orderByClause,
-                            limitClause = include.limitClause
-                        );
-                        ProjectMember[] included = check from ProjectMember row in includedRows
-                            select row;
-                        boolean includedMore = dataservice:trimToPage(included, include);
-                        dataservice:attachMany(
-                                partials[i], dataserviceEmployeeEntity, "memberships", included, includedMore, fields);
-                    }
+                if dataservice:isIncluded(fields, "memberships") && partials.length() > 0 {
+                    dataservice:Query include = dataservice:toPageIncludeQuery(
+                            dataserviceEmployeeEntity, "memberships", partials, self.pageConfig);
+                    stream<ProjectMember, persist:Error?> includedRows = self.persistClient->/projectmembers(ProjectMember,
+                        whereClause = include.whereClause, orderByClause = include.orderByClause
+                    );
+                    ProjectMember[] included = check from ProjectMember row in includedRows
+                        select row;
+                    dataservice:attachManyToPage(
+                            partials, dataserviceEmployeeEntity, "memberships", included, include, fields);
                 }
             } on fail error err {
                 return dsHttp:toListError(err, "Employee");
@@ -360,20 +356,16 @@ service http:InterceptableService /api on dataserviceListener {
             }
             boolean hasMore = dataservice:trimToPage(partials, query);
             do {
-                if dataservice:isIncluded(fields, "members") {
-                    foreach int i in 0 ..< partials.length() {
-                        dataservice:Query include = dataservice:toIncludeQuery(
-                                dataserviceProjectEntity, "members", [partials[i]], self.pageConfig);
-                        stream<ProjectMember, persist:Error?> includedRows = self.persistClient->/projectmembers(ProjectMember,
-                            whereClause = include.whereClause, orderByClause = include.orderByClause,
-                            limitClause = include.limitClause
-                        );
-                        ProjectMember[] included = check from ProjectMember row in includedRows
-                            select row;
-                        boolean includedMore = dataservice:trimToPage(included, include);
-                        dataservice:attachMany(
-                                partials[i], dataserviceProjectEntity, "members", included, includedMore, fields);
-                    }
+                if dataservice:isIncluded(fields, "members") && partials.length() > 0 {
+                    dataservice:Query include = dataservice:toPageIncludeQuery(
+                            dataserviceProjectEntity, "members", partials, self.pageConfig);
+                    stream<ProjectMember, persist:Error?> includedRows = self.persistClient->/projectmembers(ProjectMember,
+                        whereClause = include.whereClause, orderByClause = include.orderByClause
+                    );
+                    ProjectMember[] included = check from ProjectMember row in includedRows
+                        select row;
+                    dataservice:attachManyToPage(
+                            partials, dataserviceProjectEntity, "members", included, include, fields);
                 }
             } on fail error err {
                 return dsHttp:toListError(err, "Project");

@@ -358,20 +358,16 @@ service http:InterceptableService /api on dataserviceListener {
             }
             boolean hasMore = dataservice:trimToPage(partials, query);
             do {
-                if dataservice:isIncluded(fields, "orders") {
-                    foreach int i in 0 ..< partials.length() {
-                        dataservice:Query include = dataservice:toIncludeQuery(
-                                dataserviceWarehouseEntity, "orders", [partials[i]], self.pageConfig);
-                        stream<Order, persist:Error?> includedRows = self.persistClient->/orders(Order,
-                            whereClause = include.whereClause, orderByClause = include.orderByClause,
-                            limitClause = include.limitClause
-                        );
-                        OrderPayload[] included = check from Order row in includedRows
-                            select transformOrderToPayload(row);
-                        boolean includedMore = dataservice:trimToPage(included, include);
-                        dataservice:attachMany(
-                                partials[i], dataserviceWarehouseEntity, "orders", included, includedMore, fields);
-                    }
+                if dataservice:isIncluded(fields, "orders") && partials.length() > 0 {
+                    dataservice:Query include = dataservice:toPageIncludeQuery(
+                            dataserviceWarehouseEntity, "orders", partials, self.pageConfig);
+                    stream<Order, persist:Error?> includedRows = self.persistClient->/orders(Order,
+                        whereClause = include.whereClause, orderByClause = include.orderByClause
+                    );
+                    OrderPayload[] included = check from Order row in includedRows
+                        select transformOrderToPayload(row);
+                    dataservice:attachManyToPage(
+                            partials, dataserviceWarehouseEntity, "orders", included, include, fields);
                 }
             } on fail error err {
                 return dsHttp:toListError(err, "Warehouse");

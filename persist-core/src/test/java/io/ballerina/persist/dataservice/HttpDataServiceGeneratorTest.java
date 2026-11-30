@@ -78,6 +78,23 @@ public class HttpDataServiceGeneratorTest {
         };
     }
 
+    @Test(description = "The entity descriptions name a table that is not named after its entity, and its schema " +
+            "on a datastore with schemas")
+    public void testTableNames() throws BalException, IOException {
+        Path modelPath = RESOURCES.resolve("tables").resolve("model.bal");
+        Module module = BalProjectUtils.getEntities(modelPath);
+        List<ExposedEntity> entities = DataServiceModel.resolve(modelPath, module, false).entities();
+        HttpDataServiceGenerator generator = new HttpDataServiceGenerator(entities,
+                DataServiceOptions.defaults("http"), "shop", module.getModuleName(), "postgresql", false);
+        assertSource(generator.generateTypes().orElseThrow(),
+                RESOURCES.resolve("tables").resolve("dataservice_types.bal"));
+        assertSource(generator.generateService(), RESOURCES.resolve("tables").resolve("dataservice.bal"));
+        String withoutSchemas = new HttpDataServiceGenerator(entities, DataServiceOptions.defaults("http"), "shop",
+                module.getModuleName(), "mysql", false).generateTypes().orElseThrow();
+        Assert.assertTrue(withoutSchemas.contains("'table: \"order_items\""), withoutSchemas);
+        Assert.assertFalse(withoutSchemas.contains("schema:"), withoutSchemas);
+    }
+
     // Each variant is `employees/dataservice.bal` with only the lines its option changes.
     @Test(dataProvider = "variants")
     public void testServiceVariant(String basePath, boolean introspection, boolean userOwned, List<String[]> service,

@@ -308,20 +308,16 @@ service http:InterceptableService /api on dataserviceListener {
             }
             boolean hasMore = dataservice:trimToPage(partials, query);
             do {
-                if dataservice:isIncluded(fields, "employees") {
-                    foreach int i in 0 ..< partials.length() {
-                        dataservice:Query include = dataservice:toIncludeQuery(
-                                dataserviceDepartmentEntity, "employees", [partials[i]], self.pageConfig);
-                        stream<Employee, persist:Error?> includedRows = self.persistClient->/employees(Employee,
-                            whereClause = include.whereClause, orderByClause = include.orderByClause,
-                            limitClause = include.limitClause
-                        );
-                        Employee[] included = check from Employee row in includedRows
-                            select row;
-                        boolean includedMore = dataservice:trimToPage(included, include);
-                        dataservice:attachMany(
-                                partials[i], dataserviceDepartmentEntity, "employees", included, includedMore, fields);
-                    }
+                if dataservice:isIncluded(fields, "employees") && partials.length() > 0 {
+                    dataservice:Query include = dataservice:toPageIncludeQuery(
+                            dataserviceDepartmentEntity, "employees", partials, self.pageConfig);
+                    stream<Employee, persist:Error?> includedRows = self.persistClient->/employees(Employee,
+                        whereClause = include.whereClause, orderByClause = include.orderByClause
+                    );
+                    Employee[] included = check from Employee row in includedRows
+                        select row;
+                    dataservice:attachManyToPage(
+                            partials, dataserviceDepartmentEntity, "employees", included, include, fields);
                 }
             } on fail error err {
                 return dsHttp:toListError(err, "Department");

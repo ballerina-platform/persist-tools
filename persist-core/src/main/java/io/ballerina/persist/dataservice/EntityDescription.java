@@ -18,6 +18,8 @@
 
 package io.ballerina.persist.dataservice;
 
+import io.ballerina.persist.PersistToolsConstants;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -45,6 +47,11 @@ final class EntityDescription {
 
     static void append(StringBuilder out, ExposedEntity entity, Map<String, ExposedEntity> entities,
                        String datastore) {
+        append(out, entity, entities, datastore, false);
+    }
+
+    static void append(StringBuilder out, ExposedEntity entity, Map<String, ExposedEntity> entities,
+                       String datastore, boolean tables) {
         out.append(NEWLINE).append("# The fields of `").append(entity.name()).append("` that callers can see.")
                 .append(NEWLINE);
         out.append("final readonly & dataservice:Field[] ").append(fieldsName(entity)).append(" = [").append(NEWLINE);
@@ -68,11 +75,11 @@ final class EntityDescription {
         out.append(NEWLINE).append("# The description of `").append(entity.name())
                 .append("` that `ballerina/dataservice` builds queries from.").append(NEWLINE);
         out.append("final dataservice:Entity ").append(descriptionName(entity)).append(" = ")
-                .append(literal(entity, entities, datastore, "", true)).append(";").append(NEWLINE);
+                .append(literal(entity, entities, datastore, "", true, tables)).append(";").append(NEWLINE);
     }
 
     private static String literal(ExposedEntity entity, Map<String, ExposedEntity> entities, String datastore,
-                                  String indent, boolean withRelations) {
+                                  String indent, boolean withRelations, boolean tables) {
         StringBuilder out = new StringBuilder("{").append(NEWLINE);
         out.append(indent).append("    name: \"").append(unescape(entity.name())).append("\",").append(NEWLINE);
         out.append(indent).append("    collection: \"").append(entity.collection()).append("\",").append(NEWLINE);
@@ -90,9 +97,20 @@ final class EntityDescription {
                         + indent + "            fields: " + stringList(relation.fields()) + "," + NEWLINE
                         + indent + "            targetFields: " + stringList(relation.targetFields()) + "," + NEWLINE
                         + indent + "            target: " + literal(entities.get(relation.target()), entities,
-                        datastore, indent + "            ", false) + NEWLINE + indent + "        }");
+                        datastore, indent + "            ", false, tables) + NEWLINE + indent + "        }");
             }
             out.append(String.join("," + NEWLINE, relations)).append(NEWLINE).append(indent).append("    ]");
+        }
+        if (tables) {
+            if (!entity.table().equals(unescape(entity.name()))) {
+                out.append(",").append(NEWLINE).append(indent).append("    'table: \"").append(entity.table())
+                        .append("\"");
+            }
+            // The persist client reads a table without a schema in the model from `defaultSchema`.
+            if (PersistToolsConstants.CUSTOM_SCHEMA_SUPPORTED_DB_PROVIDERS.contains(datastore)) {
+                out.append(",").append(NEWLINE).append(indent).append("    schema: ")
+                        .append(entity.schema().map(schema -> "\"" + schema + "\"").orElse("defaultSchema"));
+            }
         }
         return out.append(NEWLINE).append(indent).append("}").toString();
     }

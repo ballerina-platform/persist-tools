@@ -56,13 +56,15 @@ public final class ExposedEntity {
     private final Map<String, String> foreignKeys;
     private final List<String> keyOrder;
     private final String targetType;
+    private final String table;
+    private final String schema;
 
     private ExposedEntity(String name, String resourceName, EnumSet<Operation> operations,
                           List<ServiceField> fields, List<ServiceField> insertFields,
                           List<ServiceField> updateFields, List<String> doc, List<Column> columns,
                           List<ExposedRelation> relations, Map<Operation, List<String>> scopes,
                           Map<String, List<String>> constraints, Map<String, String> foreignKeys,
-                          List<String> keyOrder, String targetType) {
+                          List<String> keyOrder, String targetType, String table, String schema) {
         this.name = name;
         this.resourceName = resourceName;
         this.operations = EnumSet.copyOf(operations);
@@ -77,6 +79,8 @@ public final class ExposedEntity {
         this.foreignKeys = foreignKeys;
         this.keyOrder = keyOrder;
         this.targetType = targetType;
+        this.table = table;
+        this.schema = schema;
     }
 
     /**
@@ -150,7 +154,8 @@ public final class ExposedEntity {
                 List.copyOf(fields), generated ? List.copyOf(insertFields) : null, List.copyOf(updateFields),
                 List.copyOf(doc), inKeyOrder(columns, keyOrder), List.of(), Map.of(), Map.copyOf(constraints),
                 Map.copyOf(foreignKeys), keyOrder,
-                entity.getEntityName() + (related ? "WithRelations" : "Optionalized"));
+                entity.getEntityName() + (related ? "WithRelations" : "Optionalized"),
+                unescape(entity.getTableName()), entity.getSchemaName());
     }
 
     // `ballerina/dataservice` pairs key values with the key columns by position, so the key columns follow the
@@ -181,7 +186,7 @@ public final class ExposedEntity {
      */
     public ExposedEntity withRelations(List<ExposedRelation> readable) {
         return new ExposedEntity(name, resourceName, operations, fields, insertFields, updateFields, doc, columns,
-                List.copyOf(readable), scopes, constraints, foreignKeys, keyOrder, targetType);
+                List.copyOf(readable), scopes, constraints, foreignKeys, keyOrder, targetType, table, schema);
     }
 
     /**
@@ -192,7 +197,7 @@ public final class ExposedEntity {
      */
     public ExposedEntity withScopes(Map<Operation, List<String>> listed) {
         return new ExposedEntity(name, resourceName, operations, fields, insertFields, updateFields, doc, columns,
-                relations, Map.copyOf(listed), constraints, foreignKeys, keyOrder, targetType);
+                relations, Map.copyOf(listed), constraints, foreignKeys, keyOrder, targetType, table, schema);
     }
 
     /**
@@ -204,7 +209,7 @@ public final class ExposedEntity {
     public ExposedEntity withFieldDocs(Map<String, String> lines) {
         return new ExposedEntity(name, resourceName, operations, withDocs(fields, lines),
                 insertFields == null ? null : withDocs(insertFields, lines), withDocs(updateFields, lines), doc,
-                columns, relations, scopes, constraints, foreignKeys, keyOrder, targetType);
+                columns, relations, scopes, constraints, foreignKeys, keyOrder, targetType, table, schema);
     }
 
     private static List<ServiceField> withDocs(List<ServiceField> fields, Map<String, String> lines) {
@@ -269,6 +274,24 @@ public final class ExposedEntity {
      */
     public String targetType() {
         return targetType;
+    }
+
+    /**
+     * Returns the table of the entity.
+     *
+     * @return the table name, as the persist client writes it
+     */
+    public String table() {
+        return table;
+    }
+
+    /**
+     * Returns the schema that the model gives the entity's table.
+     *
+     * @return the schema name, or empty when the model gives none
+     */
+    public Optional<String> schema() {
+        return Optional.ofNullable(schema).filter(name -> !name.isEmpty()).map(DataServiceUtils::unescape);
     }
 
     /**

@@ -601,41 +601,42 @@ public final class HttpDataServiceGenerator implements DataServiceGenerator {
     }
 
     // Adds the to-many relations named in `fields` to the narrowed records: to `partial` for one record, or else to
-    // each of `partials`.
+    // each of `partials` with one query per relation.
     private void appendIncludes(StringBuilder out, ExposedEntity entity, Names n, boolean single, String failure) {
         List<ExposedRelation> relations = entity.relations().stream().filter(ExposedRelation::many).toList();
         if (relations.isEmpty()) {
             return;
         }
+        String indent = "                    ";
         out.append("            do {").append(NEWLINE);
         for (ExposedRelation relation : relations) {
             Names t = new Names(target(relation));
             String name = "\"" + unescape(relation.field()) + "\"";
-            String indent = single ? "                    " : "                        ";
-            String partial = single ? "partial" : "partials[i]";
-            out.append("                if dataservice:isIncluded(fields, ").append(name).append(") {").append(NEWLINE);
-            if (!single) {
-                out.append("                    foreach int i in 0 ..< partials.length() {").append(NEWLINE);
-            }
-            out.append(indent).append("dataservice:Query include = dataservice:toIncludeQuery(").append(NEWLINE)
-                    .append(indent).append("        ").append(n.description).append(", ").append(name).append(", [")
-                    .append(partial).append("], self.pageConfig);").append(NEWLINE);
+            out.append("                if dataservice:isIncluded(fields, ").append(name).append(")")
+                    .append(single ? "" : " && partials.length() > 0").append(" {").append(NEWLINE);
+            out.append(indent).append("dataservice:Query include = dataservice:")
+                    .append(single ? "toIncludeQuery(" : "toPageIncludeQuery(").append(NEWLINE)
+                    .append(indent).append("        ").append(n.description).append(", ").append(name).append(", ")
+                    .append(single ? "[partial]" : "partials").append(", self.pageConfig);").append(NEWLINE);
             out.append(indent).append(readType(t.entity))
                     .append(" includedRows = self.persistClient->/").append(t.resource).append("(")
                     .append(t.entity).append(",").append(NEWLINE);
-            out.append(indent).append("    whereClause = include.whereClause, orderByClause = include.orderByClause,")
-                    .append(NEWLINE).append(indent).append("    limitClause = include.limitClause);").append(NEWLINE);
+            out.append(indent).append("    whereClause = include.whereClause, orderByClause = include.orderByClause")
+                    .append(single ? "," + NEWLINE + indent + "    limitClause = include.limitClause" : "")
+                    .append(");").append(NEWLINE);
             out.append(indent).append(t.wire).append("[] included = check from ").append(t.entity)
                     .append(" row in ").append(checked("includedRows")).append(" select ").append(t.toWire("row"))
                     .append(";").append(NEWLINE);
-            out.append(indent).append("boolean includedMore = dataservice:trimToPage(included, include);")
-                    .append(NEWLINE);
-            out.append(indent).append("dataservice:attachMany(").append(NEWLINE).append(indent)
-                    .append("        ").append(partial).append(", ")
-                    .append(n.description).append(", ").append(name).append(", included, includedMore, fields);")
-                    .append(NEWLINE);
-            if (!single) {
-                out.append("                    }").append(NEWLINE);
+            if (single) {
+                out.append(indent).append("boolean includedMore = dataservice:trimToPage(included, include);")
+                        .append(NEWLINE);
+                out.append(indent).append("dataservice:attachMany(").append(NEWLINE).append(indent)
+                        .append("        partial, ").append(n.description).append(", ").append(name)
+                        .append(", included, includedMore, fields);").append(NEWLINE);
+            } else {
+                out.append(indent).append("dataservice:attachManyToPage(").append(NEWLINE).append(indent)
+                        .append("        partials, ").append(n.description).append(", ").append(name)
+                        .append(", included, include, fields);").append(NEWLINE);
             }
             out.append("                }").append(NEWLINE);
         }
@@ -1092,7 +1093,7 @@ public final class HttpDataServiceGenerator implements DataServiceGenerator {
         }
         if (entity.allows(READ) || entity.allows(CREATE)) {
             imports.add(DATASERVICE_IMPORT);
-            EntityDescription.append(out, entity, entitiesByName, datastore);
+            EntityDescription.append(out, entity, entitiesByName, datastore, true);
         }
         if (entity.allows(CREATE)) {
             imports.add(HTTP_IMPORT);
