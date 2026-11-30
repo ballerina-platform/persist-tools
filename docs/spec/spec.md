@@ -712,7 +712,7 @@ Each exposed entity gets up to six operations, plus a get related per relation. 
 - **Envelope:** get many and create many return `<Entity>List`, a record with `items` and `hasMore` fields, rather than an array. `hasMore` tells whether records exist after the page; create many sets it to `false`.
 - **Atomic creates:** the insert and the read-back run in one Ballerina `transaction`, so a create many with one failing record creates none, and a created record that cannot be read back is an internal error that creates nothing. The records are read back with `dataservice:toKeysQuery` and put in the order of the request with `dataservice:orderByKeys`.
 - **Update not read back:** when `put` returns `persist:ReadBackError`, the update is saved, so patch returns no record and the error is logged. `dsHttp:toUpdateError` answers it with `204`, so patch declares `http:NoContent` also when the entity allows `read`.
-- **Persist client:** get many passes `offsetClause`, and a read with `fields` passes a target type built at run time, so the service needs `ballerinax/persist.sql` 1.9.0 or later and `ballerina/dataservice` 0.1.1 or later.
+- **Persist client:** get many passes `offsetClause`, and a read with `fields` passes the target type that `dataservice:toTargetType` builds, so the service needs `ballerinax/persist.sql` 1.9.0 or later and `ballerina/dataservice` 0.1.1 or later.
 - **Create size:** a create holds at most `dataserviceConfig.maxPageSize` records, checked with `dataservice:checkCreateSize`.
 - **Reserved:** path segments starting with `$`, such as `$count`, are reserved for later query and metadata operations.
 - **Datastores:** the service is generated only for the SQL datastores, because its queries run in the database through the SQL client.
