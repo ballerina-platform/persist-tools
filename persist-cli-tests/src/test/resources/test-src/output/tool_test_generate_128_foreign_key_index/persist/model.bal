@@ -69,3 +69,10 @@ type PerformanceReview record {|
     @sql:Relation {keys: ["employeeId"]}
     Employee employee;
 |};
+
+// PostgreSQL keeps tables and indexes in one namespace, so the index of the foreign key of `TimeSheet` takes a suffix.
+@sql:Name {value: "idx_time_sheets_employee_id"}
+type TimeSheetArchive record {|
+    readonly int id;
+    int hours;
+|};

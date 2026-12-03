@@ -292,3 +292,26 @@ public type PerformanceReviewUpdate record {|
     int employeeId?;
 |};
 
+# Represents the `TimeSheetArchive` entity.
+public type TimeSheetArchive record {|
+    readonly int id;
+    int hours;
+|};
+
+# Represents `TimeSheetArchive` with every field optional, for projected reads.
+public type TimeSheetArchiveOptionalized record {|
+    int id?;
+    int hours?;
+|};
+
+# The `TimeSheetArchive` type or a projection of it, for reads.
+public type TimeSheetArchiveTargetType typedesc<TimeSheetArchiveOptionalized>;
+
+# The fields to insert a new `TimeSheetArchive`.
+public type TimeSheetArchiveInsert TimeSheetArchive;
+
+# The fields to update on an existing `TimeSheetArchive`.
+public type TimeSheetArchiveUpdate record {|
+    int hours?;
+|};
+

@@ -9,6 +9,7 @@ DROP TABLE IF EXISTS [time_sheets];
 DROP TABLE IF EXISTS [Task];
 DROP TABLE IF EXISTS [Assignment];
 DROP TABLE IF EXISTS [Employee];
+DROP TABLE IF EXISTS [idx_time_sheets_employee_id];
 DROP TABLE IF EXISTS [Department];
 DROP TABLE IF EXISTS [Project];
 
@@ -23,6 +24,12 @@ CREATE TABLE [Department] (
 	[branch] VARCHAR(191) NOT NULL,
 	[name] VARCHAR(191) NOT NULL,
 	PRIMARY KEY([deptNo],[branch])
+);
+
+CREATE TABLE [idx_time_sheets_employee_id] (
+	[id] INT NOT NULL,
+	[hours] INT NOT NULL,
+	PRIMARY KEY([id])
 );
 
 CREATE TABLE [Employee] (

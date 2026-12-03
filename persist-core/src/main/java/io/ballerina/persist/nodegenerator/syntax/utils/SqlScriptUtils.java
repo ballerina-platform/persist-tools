@@ -95,6 +95,9 @@ public class SqlScriptUtils {
         List<String> indexScripts = new ArrayList<>();
         Set<String> indexNames = new HashSet<>();
         for (Entity entity : entities) {
+            if (datasource.equals(POSTGRESQL_DB) && !entity.containsUnsupportedTypes()) {
+                indexNames.add(removeSingleQuote(entity.getTableName()).toLowerCase(Locale.ENGLISH));
+            }
             entity.getIndexes().forEach(index -> indexNames.add(index.getIndexName().toLowerCase(Locale.ENGLISH)));
             entity.getUniqueIndexes().forEach(index ->
                     indexNames.add(index.getIndexName().toLowerCase(Locale.ENGLISH)));

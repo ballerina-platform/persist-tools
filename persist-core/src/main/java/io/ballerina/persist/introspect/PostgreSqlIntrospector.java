@@ -168,7 +168,7 @@ public class PostgreSqlIntrospector extends Introspector {
                 schemainfo.nspname = 'public' AND
                 rawindex.indisprimary = false AND
                 tableinfo.relname = '%s'
-            ORDER BY index_name;
+            ORDER BY index_name, seq_in_index;
             """;
         formatQuery = formatQuery.replace("\r\n", "%n");
         return String.format(formatQuery, tableName);

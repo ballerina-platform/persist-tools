@@ -453,7 +453,7 @@ public class ToolingMigrateTest {
             persistCmd.execute();
         } catch (ClassNotFoundException | IllegalAccessException | InstantiationException |
                  NoSuchMethodException | InvocationTargetException e) {
-            errStream.println(e.getMessage());
+            throw new AssertionError("Failed to run the migrate command", e);
         }
     }
 

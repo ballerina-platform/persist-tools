@@ -18,6 +18,7 @@ const ASSIGNMENT = "assignments";
 const TASK = "tasks";
 const TIME_SHEET = "timesheets";
 const PERFORMANCE_REVIEW = "performancereviews";
+const TIME_SHEET_ARCHIVE = "timesheetarchives";
 
 # PostgreSQL persist client.
 public isolated client class Client {
@@ -172,6 +173,15 @@ public isolated client class Client {
             },
             keyFields: ["id"],
             joinMetadata: {employee: {entity: Employee, fieldName: "employee", refTable: "Employee", refColumns: ["id"], joinColumns: ["employeeId"], 'type: psql:ONE_TO_MANY}}
+        },
+        [TIME_SHEET_ARCHIVE]: {
+            entityName: "TimeSheetArchive",
+            tableName: "idx_time_sheets_employee_id",
+            fieldMetadata: {
+                id: {columnName: "id"},
+                hours: {columnName: "hours"}
+            },
+            keyFields: ["id"]
         }
     };
 
@@ -218,7 +228,8 @@ public isolated client class Client {
             [ASSIGNMENT]: check new (dbClient, self.metadata.get(ASSIGNMENT).cloneReadOnly(), psql:POSTGRESQL_SPECIFICS),
             [TASK]: check new (dbClient, self.metadata.get(TASK).cloneReadOnly(), psql:POSTGRESQL_SPECIFICS),
             [TIME_SHEET]: check new (dbClient, self.metadata.get(TIME_SHEET).cloneReadOnly(), psql:POSTGRESQL_SPECIFICS),
-            [PERFORMANCE_REVIEW]: check new (dbClient, self.metadata.get(PERFORMANCE_REVIEW).cloneReadOnly(), psql:POSTGRESQL_SPECIFICS)
+            [PERFORMANCE_REVIEW]: check new (dbClient, self.metadata.get(PERFORMANCE_REVIEW).cloneReadOnly(), psql:POSTGRESQL_SPECIFICS),
+            [TIME_SHEET_ARCHIVE]: check new (dbClient, self.metadata.get(TIME_SHEET_ARCHIVE).cloneReadOnly(), psql:POSTGRESQL_SPECIFICS)
         };
     }
 
@@ -783,6 +794,76 @@ public isolated client class Client {
         psql:SQLClient sqlClient;
         lock {
             sqlClient = self.persistClients.get(PERFORMANCE_REVIEW);
+        }
+        _ = check sqlClient.runDeleteQuery(id);
+        return result;
+    }
+
+    # Get rows from idx_time_sheets_employee_id table.
+    #
+    # + targetType - Defines which fields to retrieve from the results
+    # + whereClause - SQL WHERE clause to filter the results (e.g., `column_name = value`)
+    # + orderByClause - SQL ORDER BY clause to sort the results (e.g., `column_name ASC`)
+    # + limitClause - SQL LIMIT clause to limit the number of results (e.g., `10`)
+    # + groupByClause - SQL GROUP BY clause to group the results (e.g., `column_name`)
+    # + offsetClause - Number of rows to skip before returning results (e.g., `10`)
+    # + return - A collection of matching records or an error
+    isolated resource function get timesheetarchives(TimeSheetArchiveTargetType targetType = <>, sql:ParameterizedQuery whereClause = ``, sql:ParameterizedQuery orderByClause = ``, sql:ParameterizedQuery limitClause = ``, sql:ParameterizedQuery groupByClause = ``, sql:ParameterizedQuery offsetClause = ``) returns stream<targetType, persist:Error?> = @java:Method {
+        'class: "io.ballerina.stdlib.persist.sql.datastore.PostgreSQLProcessor",
+        name: "queryWithOffset"
+    } external;
+
+    # Get row from idx_time_sheets_employee_id table.
+    #
+    # + id - The value of the primary key field id
+    # + targetType - Defines which fields to retrieve from the result
+    # + return - The matching record or an error
+    isolated resource function get timesheetarchives/[int id](TimeSheetArchiveTargetType targetType = <>) returns targetType|persist:Error = @java:Method {
+        'class: "io.ballerina.stdlib.persist.sql.datastore.PostgreSQLProcessor",
+        name: "queryOne"
+    } external;
+
+    # Insert rows into idx_time_sheets_employee_id table.
+    #
+    # + data - A list of records to be inserted
+    # + return - The primary key value(s) of the inserted rows or an error
+    isolated resource function post timesheetarchives(TimeSheetArchiveInsert[] data) returns int[]|persist:Error {
+        psql:SQLClient sqlClient;
+        lock {
+            sqlClient = self.persistClients.get(TIME_SHEET_ARCHIVE);
+        }
+        _ = check sqlClient.runBatchInsertQuery(data);
+        return from TimeSheetArchiveInsert inserted in data
+            select inserted.id;
+    }
+
+    # Update row in idx_time_sheets_employee_id table.
+    #
+    # + id - The value of the primary key field id
+    # + value - The record containing updated field values
+    # + return - The updated record or an error
+    isolated resource function put timesheetarchives/[int id](TimeSheetArchiveUpdate value) returns TimeSheetArchive|persist:Error {
+        psql:SQLClient sqlClient;
+        lock {
+            sqlClient = self.persistClients.get(TIME_SHEET_ARCHIVE);
+        }
+        _ = check sqlClient.runUpdateQuery(id, value);
+        TimeSheetArchive|persist:Error result = self->/timesheetarchives/[id].get();
+        if result is TimeSheetArchive || result is persist:NotFoundError {
+            return result;
+        }
+        return error persist:ReadBackError(string `The record was updated but could not be read back: ${result.message()}`, result);
+    }
+
+    # Delete row from idx_time_sheets_employee_id table.
+    #
+    # + id - The value of the primary key field id
+    # + return - The deleted record or an error
+    isolated resource function delete timesheetarchives/[int id]() returns TimeSheetArchive|persist:Error {
+        TimeSheetArchive result = check self->/timesheetarchives/[id].get();
+        psql:SQLClient sqlClient;
+        lock {
+            sqlClient = self.persistClients.get(TIME_SHEET_ARCHIVE);
         }
         _ = check sqlClient.runDeleteQuery(id);
         return result;
