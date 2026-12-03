@@ -134,6 +134,7 @@ public class PostgreSqlIntrospector extends Introspector {
                     indexrelid,
                     indisunique,
                     indisprimary,
+                    indnkeyatts,
                     unnest(indkey) AS indkeyid,
                     generate_subscripts(indkey, 1) AS indkeyidx,
                     unnest(indclass) AS indclass,
@@ -167,6 +168,7 @@ public class PostgreSqlIntrospector extends Introspector {
             WHERE
                 schemainfo.nspname = 'public' AND
                 rawindex.indisprimary = false AND
+                rawindex.indkeyidx < rawindex.indnkeyatts AND
                 tableinfo.relname = '%s'
             ORDER BY index_name, seq_in_index;
             """;
