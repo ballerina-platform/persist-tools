@@ -976,6 +976,12 @@ public final class HttpDataServiceGenerator implements DataServiceGenerator {
                     .append(")}};").append(NEWLINE);
             out.append("        }").append(NEWLINE);
         }
+        // Without read, no get one exists for a Location to name.
+        if (!entity.allows(READ)) {
+            out.append("        return <").append(n.created).append(">{body: created};").append(NEWLINE);
+            out.append("    }").append(NEWLINE);
+            return;
+        }
         out.append("        return <").append(n.created).append(">{").append(NEWLINE);
         out.append("            headers: {\"Location\": dsHttp:toLocation(\"").append(collectionPath(n.collection))
                 .append("\", ").append(keyList(entity, "created.")).append(")},").append(NEWLINE);
@@ -1052,13 +1058,13 @@ public final class HttpDataServiceGenerator implements DataServiceGenerator {
         Names n = new Names(entity);
         if (entity.hasWireTypes()) {
             appendRecord(out, entity, "The JSON form of `" + n.entity + "`.", n.wire, n.entity,
-                    returned(entity.fields()), imports);
+                    returned(entity.fields()), false, imports);
             if (entity.allows(CREATE)) {
                 String doc = "The JSON form of `" + n.entity + "Insert`.";
                 List<ServiceField> insertFields = insertSource(entity);
                 if (entity.insertFields().isPresent() || insertFields.stream().anyMatch(f -> f.rule().isPresent())) {
                     appendRecord(out, entity, doc, n.insertWire, n.entity + "Insert", insertWire(insertFields),
-                            imports);
+                            true, imports);
                 } else {
                     out.append(NEWLINE).append("# ").append(doc).append(NEWLINE);
                     out.append("public type ").append(n.insertWire).append(" ").append(n.wire).append(";")
@@ -1067,7 +1073,7 @@ public final class HttpDataServiceGenerator implements DataServiceGenerator {
             }
             if (entity.allows(UPDATE)) {
                 appendRecord(out, entity, "The JSON form of `" + n.entity + "Update`.", n.updateWire,
-                        n.entity + "Update", updateWire(entity.updateFields()), imports);
+                        n.entity + "Update", updateWire(entity.updateFields()), true, imports);
             }
         }
         if (entity.allows(READ) || entity.allows(CREATE)) {
@@ -1208,13 +1214,14 @@ public final class HttpDataServiceGenerator implements DataServiceGenerator {
     }
 
     private void appendRecord(StringBuilder out, ExposedEntity entity, String doc, String name,
-                              String persistType, List<ServiceField> fields, Set<String> imports) {
+                              String persistType, List<ServiceField> fields, boolean input, Set<String> imports) {
         out.append(NEWLINE).append("# ").append(doc).append(NEWLINE);
         out.append("public type ").append(name).append(" record {|").append(NEWLINE);
         for (ServiceField field : fields) {
             appendFieldDoc(out, fieldDoc(field, persistType, entity));
             // A date, time or byte[] field is a string here, so its constraints are checked after conversion.
-            if (field.conversion().isEmpty()) {
+            // The service ignores a read-only value in a request, so the value is not validated either.
+            if (field.conversion().isEmpty() && !(input && field.has(FieldRule.READ_ONLY))) {
                 for (String annotation : entity.constraints(field.name())) {
                     imports.add("import ballerina/constraint;");
                     out.append("    ").append(annotation).append(NEWLINE);

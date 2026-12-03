@@ -756,7 +756,7 @@ For an entity `Employee` with the collection name `employees` and key `id`:
 | Patch one | `PATCH <basePath>/employees/{id}` with an `EmployeeUpdate` object | `200`, the updated `Employee`; `204` without `read` |
 | Delete one | `DELETE <basePath>/employees/{id}` | `200`, the deleted `Employee`; `204` without `read` |
 
-- **One route for create.** The payload is typed `EmployeeInsert|EmployeeInsert[]`, so an object creates one record and an array creates many. Create many has no `Location` header.
+- **One route for create.** The payload is typed `EmployeeInsert|EmployeeInsert[]`, so an object creates one record and an array creates many. Create many has no `Location` header, and neither has a create of an entity without `read`, which has no get one for the header to name.
 - **`Location`:** built with `dsHttp:toLocation`, as the collection path followed by the percent-encoded key values, such as `/api/employees/1`. With the base path `/`, it starts at the entity, as in `/employees/1`.
 - **Patch is partial.** A field left out of the body is not changed, and a nullable field set to `null` is set to `null`. `EmployeeUpdate` is a closed record without the key fields, so a body that sets a key field is answered with `400` by `ballerina/http`.
 - **Empty writes.** `POST` with `[]` is answered with `201` and `{"items": [], "hasMore": false}`, and `PATCH` with `{}` is answered as get one when the entity allows `read`, and with `204` without reading otherwise. Neither calls the persist client's write.
@@ -823,7 +823,7 @@ A relation field of an exposed entity is read in two ways when both entities all
 
 #### 9.7.5. Constraints
 
-The `ballerina/constraint` annotations of the model are kept in the generated persist types, so `ballerina/http` checks them on a request body and answers a value that breaks one with `400` and `INVALID_INPUT`. Wire types copy the annotations of the fields they hold as they are. A date, time or `byte[]` field is a string in a wire type, so create and patch check its constraints on the converted record with `dataservice:checkConstraints`, and answer a failure with `400`, `INVALID_INPUT` and `The field '<field>' of the entity '<Entity>' breaks its '<constraint>' constraint.` The persist client does not check constraints on its own writes.
+The `ballerina/constraint` annotations of the model are kept in the generated persist types, so `ballerina/http` checks them on a request body and answers a value that breaks one with `400` and `INVALID_INPUT`. Wire types copy the annotations of the fields they hold as they are, except that `<Entity>InsertPayload` and `<Entity>UpdatePayload` carry none on a `ReadOnly` field, whose value the service ignores. A date, time or `byte[]` field is a string in a wire type, so create and patch check its constraints on the converted record with `dataservice:checkConstraints`, and answer a failure with `400`, `INVALID_INPUT` and `The field '<field>' of the entity '<Entity>' breaks its '<constraint>' constraint.` The persist client does not check constraints on its own writes.
 
 #### 9.7.6. Field rules
 

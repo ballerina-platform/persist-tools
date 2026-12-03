@@ -192,10 +192,7 @@ service http:InterceptableService /api on dataserviceListener {
             return <OrderItemListCreated>{body: {items, hasMore: false}};
         }
         OrderItem created = items[0];
-        return <OrderItemCreated>{
-            headers: {"Location": dsHttp:toLocation("/api/orderItems", [created.id])},
-            body: created
-        };
+        return <OrderItemCreated>{body: created};
     }
 }
 

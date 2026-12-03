@@ -1,3 +1,4 @@
+import ballerina/constraint;
 import ballerina/dataservice;
 import ballerina/persist as _;
 import ballerina/time;
@@ -9,6 +10,7 @@ type Order record {|
     @dataservice:Immutable
     string number;
     @dataservice:ReadOnly {value: "pending"}
+    @constraint:String {maxLength: 10}
     string status;
     @dataservice:Internal
     string? internalNotes;

@@ -162,6 +162,18 @@ public class HttpDataServiceGeneratorTest {
     }
 
     @Test
+    public void testCreateWithoutReadHasNoLocation() throws BalException {
+        Path modelPath = RESOURCES.resolve("combinations").resolve("model.bal");
+        Module module = BalProjectUtils.getEntities(modelPath);
+        List<ExposedEntity> createOnly = DataServiceModel.resolve(modelPath, module, false).entities().stream()
+                .filter(entity -> entity.name().equals("CreateItem")).toList();
+        String service = new HttpDataServiceGenerator(createOnly, DataServiceOptions.defaults("http"), "hr",
+                "model", "h2", false).generateService();
+        Assert.assertTrue(service.contains("return <CreateItemCreated>{body: created};"));
+        Assert.assertFalse(service.contains("Location"));
+    }
+
+    @Test
     public void testWriteDeletesStaleTypes() throws BalException, IOException {
         Path modelPath = RESOURCES.resolve("combinations").resolve("model.bal");
         Module module = BalProjectUtils.getEntities(modelPath);
