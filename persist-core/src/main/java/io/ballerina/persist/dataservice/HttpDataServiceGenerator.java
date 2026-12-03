@@ -958,24 +958,16 @@ public final class HttpDataServiceGenerator implements DataServiceGenerator {
         out.append("        }").append(NEWLINE);
         if (checkRead) {
             appendHoldsRead(out, entity);
+            // A caller who cannot read gets no key either, so no Location.
+            out.append("        if !readable {").append(NEWLINE);
+            out.append("            return <http:Created>{};").append(NEWLINE);
+            out.append("        }").append(NEWLINE);
         }
         out.append("        if payload is ").append(n.insertWire).append("[] {").append(NEWLINE);
-        if (checkRead) {
-            out.append("            if !readable {").append(NEWLINE);
-            out.append("                return <http:Created>{};").append(NEWLINE);
-            out.append("            }").append(NEWLINE);
-        }
         out.append("            return <").append(n.listCreated).append(">{body: {items, hasMore: false}};")
                 .append(NEWLINE);
         out.append("        }").append(NEWLINE);
         out.append("        ").append(n.wire).append(" created = items[0];").append(NEWLINE);
-        if (checkRead) {
-            out.append("        if !readable {").append(NEWLINE);
-            out.append("            return <http:Created>{headers: {\"Location\": dsHttp:toLocation(\"")
-                    .append(collectionPath(n.collection)).append("\", ").append(keyList(entity, "created."))
-                    .append(")}};").append(NEWLINE);
-            out.append("        }").append(NEWLINE);
-        }
         out.append("        return <").append(n.created).append(">{");
         // Without read, no get one exists for a Location to name.
         if (entity.allows(READ)) {
