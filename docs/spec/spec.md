@@ -751,7 +751,7 @@ For an entity `Employee` with the collection name `employees` and key `id`:
 | Get one | `GET <basePath>/employees/{id}`, optionally with `fields` | `200`, `Employee` |
 | Get related, to-one | `GET <basePath>/employees/{id}/department`, optionally with `fields` | `200`, `Department` |
 | Get related, to-many | `GET <basePath>/departments/{id}/employees` with the query parameters | `200`, `{"items": [Employee, ...], "hasMore": false}` |
-| Create one | `POST <basePath>/employees` with an `EmployeeInsert` object | `201`, `Location`, the created `Employee`; neither `Location` nor a body to a caller without a `read` scope |
+| Create one | `POST <basePath>/employees` with an `EmployeeInsert` object | `201`, the created `Employee`, and `Location` when the entity allows `read`; neither `Location` nor a body to a caller without a `read` scope |
 | Create many | `POST <basePath>/employees` with an array of `EmployeeInsert` | `201`, `{"items": [Employee, ...], "hasMore": false}`; no body to a caller without a `read` scope |
 | Patch one | `PATCH <basePath>/employees/{id}` with an `EmployeeUpdate` object | `200`, the updated `Employee`; `204` without `read` |
 | Delete one | `DELETE <basePath>/employees/{id}` | `200`, the deleted `Employee`; `204` without `read` |
