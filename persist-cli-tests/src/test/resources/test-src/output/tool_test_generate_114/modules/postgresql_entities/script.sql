@@ -78,3 +78,9 @@ CREATE TABLE "valueset_compose_include_concepts" (
 );
 
 
+CREATE INDEX "idx_concepts_codesystemcodesystemid" ON "concepts" ("codesystemCodeSystemId");
+CREATE INDEX "idx_valueset_compose_includes_valuesetvaluesetid" ON "valueset_compose_includes" ("valuesetValueSetId");
+CREATE INDEX "idx_valueset_compose_include_value_sets_valuesetcompos_7988c2f3" ON "valueset_compose_include_value_sets" ("valuesetcomposeValueSetComposeIncludeId");
+CREATE INDEX "idx_valueset_compose_include_value_sets_valuesetvaluesetid" ON "valueset_compose_include_value_sets" ("valuesetValueSetId");
+CREATE INDEX "idx_valueset_compose_include_concepts_valuesetcomposev_83113f9f" ON "valueset_compose_include_concepts" ("valuesetcomposeValueSetComposeIncludeId");
+CREATE INDEX "idx_valueset_compose_include_concepts_conceptconceptid" ON "valueset_compose_include_concepts" ("conceptConceptId");

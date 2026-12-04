@@ -56,3 +56,6 @@ CREATE TABLE "Employee" (
 );
 
 
+CREATE INDEX "idx_workspace_locationbuildingcode" ON "Workspace" ("locationBuildingCode");
+CREATE INDEX "idx_employee_departmentdeptno" ON "Employee" ("departmentDeptNo");
+CREATE INDEX "idx_employee_workspaceworkspaceid" ON "Employee" ("workspaceWorkspaceId");
