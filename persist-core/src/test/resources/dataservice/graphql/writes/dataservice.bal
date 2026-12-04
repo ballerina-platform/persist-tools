@@ -235,6 +235,7 @@ isolated function dataserviceCreatePurchase(PurchaseInsertInput[] input) returns
     foreach PurchaseInsertInput entry in input {
         values.push(check transformInputToPurchaseInsert(entry));
     }
+    Purchase[] created = [];
     do {
         transaction {
             int[] keys = check dataserviceClient->/purchases.post(values);
@@ -247,13 +248,14 @@ isolated function dataserviceCreatePurchase(PurchaseInsertInput[] input) returns
             Purchase[] rows = check from Purchase item in stored
                 select item;
             check dataservice:orderByKeys(rows, dataservicePurchaseEntity, keyValues);
+            created = rows;
             check commit;
-            return from Purchase item in rows
-                select new PurchaseObject(item);
         }
     } on fail error err {
         return err is dsGraphql:Error ? err : dsGraphql:toCreateError(err, "Purchase");
     }
+    return from Purchase item in created
+        select new PurchaseObject(item);
 }
 
 isolated function dataserviceCreateCustomer(CustomerInsertInput[] input) returns CustomerObject[]|error {
@@ -266,6 +268,7 @@ isolated function dataserviceCreateCustomer(CustomerInsertInput[] input) returns
     }
     CustomerInsert[] values = from CustomerInsertInput entry in input
         select transformInputToCustomerInsert(entry);
+    Customer[] created = [];
     do {
         transaction {
             int[] keys = check dataserviceClient->/customers.post(values);
@@ -278,13 +281,14 @@ isolated function dataserviceCreateCustomer(CustomerInsertInput[] input) returns
             Customer[] rows = check from Customer item in stored
                 select item;
             check dataservice:orderByKeys(rows, dataserviceCustomerEntity, keyValues);
+            created = rows;
             check commit;
-            return from Customer item in rows
-                select new CustomerObject(item);
         }
     } on fail error err {
         return err is dsGraphql:Error ? err : dsGraphql:toCreateError(err, "Customer");
     }
+    return from Customer item in created
+        select new CustomerObject(item);
 }
 
 isolated function dataserviceCreateAuditEntry(AuditEntryInsertInput[] input) returns AuditEntryObject[]|error {
@@ -297,6 +301,7 @@ isolated function dataserviceCreateAuditEntry(AuditEntryInsertInput[] input) ret
     }
     AuditEntryInsert[] values = from AuditEntryInsertInput entry in input
         select transformInputToAuditEntryInsert(entry);
+    AuditEntry[] created = [];
     do {
         transaction {
             [string, int][] keys = check dataserviceClient->/auditentries.post(values);
@@ -308,13 +313,14 @@ isolated function dataserviceCreateAuditEntry(AuditEntryInsertInput[] input) ret
             AuditEntry[] rows = check from AuditEntry item in stored
                 select item;
             check dataservice:orderByKeys(rows, dataserviceAuditEntryEntity, keyValues);
+            created = rows;
             check commit;
-            return from AuditEntry item in rows
-                select new AuditEntryObject(item);
         }
     } on fail error err {
         return err is dsGraphql:Error ? err : dsGraphql:toCreateError(err, "AuditEntry");
     }
+    return from AuditEntry item in created
+        select new AuditEntryObject(item);
 }
 
 # Creates the context of a request, with a dataloader per to-one relation.

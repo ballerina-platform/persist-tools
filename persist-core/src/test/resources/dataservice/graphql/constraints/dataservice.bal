@@ -219,6 +219,7 @@ isolated function dataserviceCreateDocument(DocumentInsertInput[] input) returns
         }
         values.push(value);
     }
+    Document[] created = [];
     do {
         transaction {
             int[] keys = check dataserviceClient->/documents.post(values);
@@ -231,13 +232,14 @@ isolated function dataserviceCreateDocument(DocumentInsertInput[] input) returns
             Document[] rows = check from Document item in stored
                 select item;
             check dataservice:orderByKeys(rows, dataserviceDocumentEntity, keyValues);
+            created = rows;
             check commit;
-            return from Document item in rows
-                select new DocumentObject(item);
         }
     } on fail error err {
         return err is dsGraphql:Error ? err : dsGraphql:toCreateError(err, "Document");
     }
+    return from Document item in created
+        select new DocumentObject(item);
 }
 
 isolated function dataserviceCreateNote(NoteInsertInput[] input) returns NoteObject[]|error {
@@ -250,6 +252,7 @@ isolated function dataserviceCreateNote(NoteInsertInput[] input) returns NoteObj
     }
     NoteInsert[] values = from NoteInsertInput entry in input
         select transformInputToNoteInsert(entry);
+    Note[] created = [];
     do {
         transaction {
             int[] keys = check dataserviceClient->/notes.post(values);
@@ -262,11 +265,12 @@ isolated function dataserviceCreateNote(NoteInsertInput[] input) returns NoteObj
             Note[] rows = check from Note item in stored
                 select item;
             check dataservice:orderByKeys(rows, dataserviceNoteEntity, keyValues);
+            created = rows;
             check commit;
-            return from Note item in rows
-                select new NoteObject(item);
         }
     } on fail error err {
         return err is dsGraphql:Error ? err : dsGraphql:toCreateError(err, "Note");
     }
+    return from Note item in created
+        select new NoteObject(item);
 }

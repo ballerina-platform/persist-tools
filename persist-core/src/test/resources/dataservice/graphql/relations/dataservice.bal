@@ -298,6 +298,7 @@ isolated function dataserviceCreateCustomer(CustomerInsertInput[] input) returns
     }
     CustomerInsert[] values = from CustomerInsertInput entry in input
         select transformInputToCustomerInsert(entry);
+    Customer[] created = [];
     do {
         transaction {
             int[] keys = check dataserviceClient->/customers.post(values);
@@ -310,13 +311,14 @@ isolated function dataserviceCreateCustomer(CustomerInsertInput[] input) returns
             Customer[] rows = check from Customer item in stored
                 select item;
             check dataservice:orderByKeys(rows, dataserviceCustomerEntity, keyValues);
+            created = rows;
             check commit;
-            return from Customer item in rows
-                select new CustomerObject(item);
         }
     } on fail error err {
         return err is dsGraphql:Error ? err : dsGraphql:toCreateError(err, "Customer");
     }
+    return from Customer item in created
+        select new CustomerObject(item);
 }
 
 isolated function dataserviceCreateProfile(ProfileInsertInput[] input) returns ProfileObject[]|error {
@@ -329,6 +331,7 @@ isolated function dataserviceCreateProfile(ProfileInsertInput[] input) returns P
     }
     ProfileInsert[] values = from ProfileInsertInput entry in input
         select transformInputToProfileInsert(entry);
+    Profile[] created = [];
     do {
         transaction {
             int[] keys = check dataserviceClient->/profiles.post(values);
@@ -341,13 +344,14 @@ isolated function dataserviceCreateProfile(ProfileInsertInput[] input) returns P
             Profile[] rows = check from Profile item in stored
                 select item;
             check dataservice:orderByKeys(rows, dataserviceProfileEntity, keyValues);
+            created = rows;
             check commit;
-            return from Profile item in rows
-                select new ProfileObject(item);
         }
     } on fail error err {
         return err is dsGraphql:Error ? err : dsGraphql:toCreateError(err, "Profile");
     }
+    return from Profile item in created
+        select new ProfileObject(item);
 }
 
 # Creates the context of a request, with a dataloader per to-one relation.
