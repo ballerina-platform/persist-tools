@@ -3,6 +3,7 @@
 // This file is an auto-generated file by Ballerina persistence layer for model.
 // It should not be modified by hand.
 
+import ballerina/constraint;
 import ballerina/dataservice;
 import ballerina/dataservice.http as dsHttp;
 import ballerina/http;
@@ -15,6 +16,7 @@ public type OrderPayload record {|
     # The `number` field of `Order`
     string number;
     # The `status` field of `Order`
+    @constraint:String {maxLength: 10}
     string status;
     # The `placedOn` field of `Order`, as an ISO 8601 date
     string placedOn;
