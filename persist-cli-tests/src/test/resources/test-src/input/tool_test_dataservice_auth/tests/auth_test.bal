@@ -65,10 +65,10 @@ function testDefaultScope() returns error? {
     json employee = {id: 1, name: "Ann", departmentId: 1};
     http:Response response = check reader->post("/api/employees", employee);
     test:assertEquals(response.statusCode, 403);
-    // The writer may create but not read employees, so the record is not returned.
+    // The writer may create but not read employees, so neither the record nor its Location is returned.
     response = check writer->post("/api/employees", employee);
     test:assertEquals(response.statusCode, 201);
-    test:assertEquals(check response.getHeader("Location"), "/api/employees/1");
+    test:assertTrue(response.getHeader("Location") is http:HeaderNotFoundError);
     string|error body = response.getTextPayload();
     test:assertTrue(body is error || body == "");
 }

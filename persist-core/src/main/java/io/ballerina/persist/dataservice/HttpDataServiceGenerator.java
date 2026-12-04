@@ -958,29 +958,27 @@ public final class HttpDataServiceGenerator implements DataServiceGenerator {
         out.append("        }").append(NEWLINE);
         if (checkRead) {
             appendHoldsRead(out, entity);
+            // A caller who cannot read gets no key either, so no Location.
+            out.append("        if !readable {").append(NEWLINE);
+            out.append("            return <http:Created>{};").append(NEWLINE);
+            out.append("        }").append(NEWLINE);
         }
         out.append("        if payload is ").append(n.insertWire).append("[] {").append(NEWLINE);
-        if (checkRead) {
-            out.append("            if !readable {").append(NEWLINE);
-            out.append("                return <http:Created>{};").append(NEWLINE);
-            out.append("            }").append(NEWLINE);
-        }
         out.append("            return <").append(n.listCreated).append(">{body: {items, hasMore: false}};")
                 .append(NEWLINE);
         out.append("        }").append(NEWLINE);
         out.append("        ").append(n.wire).append(" created = items[0];").append(NEWLINE);
-        if (checkRead) {
-            out.append("        if !readable {").append(NEWLINE);
-            out.append("            return <http:Created>{headers: {\"Location\": dsHttp:toLocation(\"")
+        out.append("        return <").append(n.created).append(">{");
+        // Without read, no get one exists for a Location to name.
+        if (entity.allows(READ)) {
+            out.append(NEWLINE).append("            headers: {\"Location\": dsHttp:toLocation(\"")
                     .append(collectionPath(n.collection)).append("\", ").append(keyList(entity, "created."))
-                    .append(")}};").append(NEWLINE);
-            out.append("        }").append(NEWLINE);
+                    .append(")},").append(NEWLINE);
+            out.append("            body: created").append(NEWLINE);
+            out.append("        };").append(NEWLINE);
+        } else {
+            out.append("body: created};").append(NEWLINE);
         }
-        out.append("        return <").append(n.created).append(">{").append(NEWLINE);
-        out.append("            headers: {\"Location\": dsHttp:toLocation(\"").append(collectionPath(n.collection))
-                .append("\", ").append(keyList(entity, "created.")).append(")},").append(NEWLINE);
-        out.append("            body: created").append(NEWLINE);
-        out.append("        };").append(NEWLINE);
         out.append("    }").append(NEWLINE);
     }
 
@@ -1209,12 +1207,15 @@ public final class HttpDataServiceGenerator implements DataServiceGenerator {
 
     private void appendRecord(StringBuilder out, ExposedEntity entity, String doc, String name,
                               String persistType, List<ServiceField> fields, Set<String> imports) {
+        // The Insert and Update wire types are request bodies; the entity's own wire type is a response.
+        boolean request = !persistType.equals(entity.name());
         out.append(NEWLINE).append("# ").append(doc).append(NEWLINE);
         out.append("public type ").append(name).append(" record {|").append(NEWLINE);
         for (ServiceField field : fields) {
             appendFieldDoc(out, fieldDoc(field, persistType, entity));
             // A date, time or byte[] field is a string here, so its constraints are checked after conversion.
-            if (field.conversion().isEmpty()) {
+            // The service ignores a read-only value in a request, so the value is not validated either.
+            if (field.conversion().isEmpty() && !(request && field.has(FieldRule.READ_ONLY))) {
                 for (String annotation : entity.constraints(field.name())) {
                     imports.add("import ballerina/constraint;");
                     out.append("    ").append(annotation).append(NEWLINE);

@@ -140,10 +140,7 @@ service http:InterceptableService /api on dataserviceListener {
             return <CreateItemListCreated>{body: {items, hasMore: false}};
         }
         CreateItem created = items[0];
-        return <CreateItemCreated>{
-            headers: {"Location": dsHttp:toLocation("/api/createItems", [created.id])},
-            body: created
-        };
+        return <CreateItemCreated>{body: created};
     }
 
     # Updates an update item by its key.
@@ -499,10 +496,7 @@ service http:InterceptableService /api on dataserviceListener {
             return <CreateUpdateItemListCreated>{body: {items, hasMore: false}};
         }
         CreateUpdateItem created = items[0];
-        return <CreateUpdateItemCreated>{
-            headers: {"Location": dsHttp:toLocation("/api/createUpdateItems", [created.id])},
-            body: created
-        };
+        return <CreateUpdateItemCreated>{body: created};
     }
 
     # Updates a create update item by its key.
@@ -558,10 +552,7 @@ service http:InterceptableService /api on dataserviceListener {
             return <CreateDeleteItemListCreated>{body: {items, hasMore: false}};
         }
         CreateDeleteItem created = items[0];
-        return <CreateDeleteItemCreated>{
-            headers: {"Location": dsHttp:toLocation("/api/createDeleteItems", [created.id])},
-            body: created
-        };
+        return <CreateDeleteItemCreated>{body: created};
     }
 
     # Deletes a create delete item by its key.
@@ -1004,10 +995,7 @@ service http:InterceptableService /api on dataserviceListener {
             return <CreateUpdateDeleteItemListCreated>{body: {items, hasMore: false}};
         }
         CreateUpdateDeleteItem created = items[0];
-        return <CreateUpdateDeleteItemCreated>{
-            headers: {"Location": dsHttp:toLocation("/api/createUpdateDeleteItems", [created.id])},
-            body: created
-        };
+        return <CreateUpdateDeleteItemCreated>{body: created};
     }
 
     # Updates a create update delete item by its key.

@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - [Keep every `ballerina/constraint` annotation of the model in the generated types](https://github.com/ballerina-platform/ballerina-library/issues/9376)
+
+## [1.10.1] - 2026-12-04
+
+### Fixed
+
+- [Fix `bal persist` dropping the doc comment of a foreign key field declared in the model](https://github.com/ballerina-platform/ballerina-library/issues/9996)
 - [Fix `bal build` regenerating the persist client on every build when the model and the tool entry have not changed](https://github.com/ballerina-platform/ballerina-library/issues/9817)
 
 ## [1.10.0] - 2026-11-05

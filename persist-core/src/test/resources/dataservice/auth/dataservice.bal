@@ -230,16 +230,13 @@ service http:InterceptableService /api on dataserviceListener {
             }
         }
         boolean readable = dsHttp:hasScope(ctx, ["hr:read"]);
+        if !readable {
+            return <http:Created>{};
+        }
         if payload is EmployeeInsert[] {
-            if !readable {
-                return <http:Created>{};
-            }
             return <EmployeeListCreated>{body: {items, hasMore: false}};
         }
         Employee created = items[0];
-        if !readable {
-            return <http:Created>{headers: {"Location": dsHttp:toLocation("/api/employees", [created.id])}};
-        }
         return <EmployeeCreated>{
             headers: {"Location": dsHttp:toLocation("/api/employees", [created.id])},
             body: created
@@ -494,16 +491,13 @@ service http:InterceptableService /api on dataserviceListener {
             }
         }
         boolean readable = dsHttp:hasScope(ctx, ["hr:read", "org:read"]);
+        if !readable {
+            return <http:Created>{};
+        }
         if payload is DepartmentInsert[] {
-            if !readable {
-                return <http:Created>{};
-            }
             return <DepartmentListCreated>{body: {items, hasMore: false}};
         }
         Department created = items[0];
-        if !readable {
-            return <http:Created>{headers: {"Location": dsHttp:toLocation("/api/departments", [created.id])}};
-        }
         return <DepartmentCreated>{
             headers: {"Location": dsHttp:toLocation("/api/departments", [created.id])},
             body: created
