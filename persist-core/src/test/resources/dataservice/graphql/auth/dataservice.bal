@@ -405,6 +405,7 @@ isolated function dataserviceCreateDepartment(DepartmentInsertInput[] input) ret
     }
     DepartmentInsert[] values = from DepartmentInsertInput entry in input
         select transformInputToDepartmentInsert(entry);
+    Department[] created = [];
     do {
         transaction {
             int[] keys = check dataserviceClient->/departments.post(values);
@@ -417,13 +418,14 @@ isolated function dataserviceCreateDepartment(DepartmentInsertInput[] input) ret
             Department[] rows = check from Department item in stored
                 select item;
             check dataservice:orderByKeys(rows, dataserviceDepartmentEntity, keyValues);
+            created = rows;
             check commit;
-            return from Department item in rows
-                select new DepartmentObject(item);
         }
     } on fail error err {
         return err is dsGraphql:Error ? err : dsGraphql:toCreateError(err, "Department");
     }
+    return from Department item in created
+        select new DepartmentObject(item);
 }
 
 isolated function dataserviceCreateEmployee(EmployeeInsertInput[] input) returns EmployeeObject[]|error {
@@ -438,6 +440,7 @@ isolated function dataserviceCreateEmployee(EmployeeInsertInput[] input) returns
     foreach EmployeeInsertInput entry in input {
         values.push(check transformInputToEmployeeInsert(entry));
     }
+    Employee[] created = [];
     do {
         transaction {
             int[] keys = check dataserviceClient->/employees.post(values);
@@ -450,13 +453,14 @@ isolated function dataserviceCreateEmployee(EmployeeInsertInput[] input) returns
             Employee[] rows = check from Employee item in stored
                 select item;
             check dataservice:orderByKeys(rows, dataserviceEmployeeEntity, keyValues);
+            created = rows;
             check commit;
-            return from Employee item in rows
-                select new EmployeeObject(item);
         }
     } on fail error err {
         return err is dsGraphql:Error ? err : dsGraphql:toCreateError(err, "Employee");
     }
+    return from Employee item in created
+        select new EmployeeObject(item);
 }
 
 isolated function dataserviceCreateAssignment(AssignmentInsertInput[] input) returns AssignmentObject[]|error {
@@ -469,6 +473,7 @@ isolated function dataserviceCreateAssignment(AssignmentInsertInput[] input) ret
     }
     AssignmentInsert[] values = from AssignmentInsertInput entry in input
         select transformInputToAssignmentInsert(entry);
+    Assignment[] created = [];
     do {
         transaction {
             [string, int][] keys = check dataserviceClient->/assignments.post(values);
@@ -480,13 +485,14 @@ isolated function dataserviceCreateAssignment(AssignmentInsertInput[] input) ret
             Assignment[] rows = check from Assignment item in stored
                 select item;
             check dataservice:orderByKeys(rows, dataserviceAssignmentEntity, keyValues);
+            created = rows;
             check commit;
-            return from Assignment item in rows
-                select new AssignmentObject(item);
         }
     } on fail error err {
         return err is dsGraphql:Error ? err : dsGraphql:toCreateError(err, "Assignment");
     }
+    return from Assignment item in created
+        select new AssignmentObject(item);
 }
 
 isolated function dataserviceCreateLogEntry(LogEntryInsertInput[] input) returns LogEntryObject[]|error {
@@ -499,6 +505,7 @@ isolated function dataserviceCreateLogEntry(LogEntryInsertInput[] input) returns
     }
     LogEntryInsert[] values = from LogEntryInsertInput entry in input
         select transformInputToLogEntryInsert(entry);
+    LogEntry[] created = [];
     do {
         transaction {
             int[] keys = check dataserviceClient->/logentries.post(values);
@@ -511,13 +518,14 @@ isolated function dataserviceCreateLogEntry(LogEntryInsertInput[] input) returns
             LogEntry[] rows = check from LogEntry item in stored
                 select item;
             check dataservice:orderByKeys(rows, dataserviceLogEntryEntity, keyValues);
+            created = rows;
             check commit;
-            return from LogEntry item in rows
-                select new LogEntryObject(item);
         }
     } on fail error err {
         return err is dsGraphql:Error ? err : dsGraphql:toCreateError(err, "LogEntry");
     }
+    return from LogEntry item in created
+        select new LogEntryObject(item);
 }
 
 # Creates the context of a request, after authenticating it, with a dataloader per to-one relation.

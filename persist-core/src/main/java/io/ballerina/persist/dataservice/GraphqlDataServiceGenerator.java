@@ -628,6 +628,9 @@ public final class GraphqlDataServiceGenerator implements DataServiceGenerator {
                     .append(" entry in input").append(NEWLINE);
             out.append("        select transformInputTo").append(insert).append("(entry);").append(NEWLINE);
         }
+        // The result is returned after the transaction block: a `return` inside the block leaves the transaction's
+        // record in the runtime, one per call.
+        out.append("    ").append(n.entity).append("[] created = [];").append(NEWLINE);
         out.append("    do {").append(NEWLINE);
         out.append("        transaction {").append(NEWLINE);
         out.append("            ").append(keyType).append("[] keys = check dataserviceClient->/").append(n.resource)
@@ -640,14 +643,15 @@ public final class GraphqlDataServiceGenerator implements DataServiceGenerator {
         appendRead(out, "            ", n.entity, n.resource, KEY_CLAUSES, "stored", "rows", "item", true);
         out.append("            check dataservice:orderByKeys(rows, ").append(n.description).append(", keyValues);")
                 .append(NEWLINE);
+        out.append("            created = rows;").append(NEWLINE);
         out.append("            check commit;").append(NEWLINE);
-        out.append("            return from ").append(n.entity).append(" item in rows select new ").append(n.object)
-                .append("(item);").append(NEWLINE);
         out.append("        }").append(NEWLINE);
         out.append("    } on fail error err {").append(NEWLINE);
         out.append("        return err is dsGraphql:Error ? err : dsGraphql:toCreateError(err, \"")
                 .append(n.displayName).append("\");").append(NEWLINE);
         out.append("    }").append(NEWLINE);
+        out.append("    return from ").append(n.entity).append(" item in created select new ").append(n.object)
+                .append("(item);").append(NEWLINE);
         out.append("}").append(NEWLINE);
     }
 
