@@ -36,14 +36,18 @@ import io.ballerina.tools.diagnostics.DiagnosticInfo;
 import io.ballerina.tools.diagnostics.Location;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.PrintStream;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardOpenOption;
+import java.security.CodeSource;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.util.Properties;
 
 import static io.ballerina.persist.PersistToolsConstants.CACHE_FILE;
 import static io.ballerina.persist.PersistToolsConstants.MODEL_FILE;
@@ -118,8 +122,11 @@ public class PersistCodeGeneratorTool implements CodeGeneratorTool {
             validatePersistDirectory(datastore, projectPath, modelName);
             printExperimentalFeatureInfo(datastore);
 
+            String settings = settings(datastore, testDatastore, targetModule, eagerLoading, initParams);
+            String cacheKey = null;
             try {
-                if (validateCache(toolContext, schemaFilePath) && Files.exists(generatedSourceDirPath)) {
+                cacheKey = getHashValue(schemaFilePath, settings);
+                if (validateCache(toolContext.cachePath(), cacheKey) && Files.exists(generatedSourceDirPath)) {
                     return;
                 }
             } catch (NoSuchAlgorithmException e) {
@@ -144,9 +151,10 @@ public class PersistCodeGeneratorTool implements CodeGeneratorTool {
                     eagerLoading, initParams);
             generateTestSources(testDatastore, entityModule, targetModule, projectPath, generatedSourceDirPath);
 
-            String modelHashVal = getHashValue(schemaFilePath);
-            Path cachePath = toolContext.cachePath();
-            updateCacheFile(cachePath, modelHashVal);
+            // A model changed while this build generated is not cached, so the next build generates again.
+            if (cacheKey != null && cacheKey.equals(getHashValue(schemaFilePath, settings))) {
+                updateCacheFile(toolContext.cachePath(), cacheKey);
+            }
 
             errStream.println("Persist client and entity types generated successfully in the " + targetModule +
                     " directory.");
@@ -204,40 +212,62 @@ public class PersistCodeGeneratorTool implements CodeGeneratorTool {
         }
     }
 
-    /**
-     * This method is used to validate the cache.
-     */
-    private static boolean validateCache(ToolContext toolContext, Path schemaFilePath)
-            throws IOException, NoSuchAlgorithmException {
-        Path cachePath = toolContext.cachePath();
-        String modelHashVal = getHashValue(schemaFilePath);
-        if (!Files.isDirectory(cachePath)) {
+    static boolean validateCache(Path cachePath, String modelHashVal) throws IOException {
+        Path cacheFilePath = cachePath.resolve(CACHE_FILE);
+        if (!Files.isRegularFile(cacheFilePath)) {
             return false;
         }
-        // read the cache file
-        Path cacheFilePath = Paths.get(cachePath.toString(), CACHE_FILE);
-        String cacheContent = Files.readString(Paths.get(cacheFilePath.toString()));
-        return cacheContent.equals(modelHashVal);
+        return Files.readString(cacheFilePath).equals(modelHashVal);
     }
 
-    private static void updateCacheFile(Path cachePath, String modelHashVal) {
+    static void updateCacheFile(Path cachePath, String modelHashVal) {
         try {
-            Path cacheFilePath = Paths.get(cachePath.toString(), CACHE_FILE);
-            if (!Files.exists(cacheFilePath)) {
-                Files.createDirectories(cachePath);
-                Files.createFile(cacheFilePath);
-            }
-            Files.writeString(cacheFilePath, modelHashVal, StandardCharsets.UTF_8, StandardOpenOption.WRITE);
+            Files.createDirectories(cachePath);
+            // The default open options truncate the file, so no bytes of a longer earlier key remain.
+            Files.writeString(cachePath.resolve(CACHE_FILE), modelHashVal, StandardCharsets.UTF_8);
         } catch (IOException e) {
             errStream.println("ERROR: failed to update the cache file: " + e.getMessage());
         }
     }
 
-    private static String getHashValue(Path schemaFilePath) throws IOException, NoSuchAlgorithmException {
-        String schema = readFileToString(schemaFilePath);
+    static String settings(String datastore, String testDatastore, String targetModule, boolean eagerLoading,
+                           boolean initParams) {
+        // Every entry option that changes the generated sources, and the tool build, so that changing any of them
+        // regenerates even when the model is unchanged.
+        return String.join(System.lineSeparator(), "datastore=" + datastore, "testDatastore=" + testDatastore,
+                "targetModule=" + targetModule, "eagerLoading=" + eagerLoading, "initParams=" + initParams,
+                "tool=" + toolBuild());
+    }
+
+    static String getHashValue(Path schemaFilePath, String settings) throws IOException, NoSuchAlgorithmException {
+        String schema = readFileToString(schemaFilePath) + System.lineSeparator() + settings;
         MessageDigest messageDigest = MessageDigest.getInstance("SHA-256");
-        byte[] hashBytes = messageDigest.digest(schema.getBytes(StandardCharsets.UTF_8));
-        return new String(hashBytes, StandardCharsets.UTF_8);
+        return HexFormat.of().formatHex(messageDigest.digest(schema.getBytes(StandardCharsets.UTF_8)));
+    }
+
+    // The version of the tool and the time its jar was written, so that installing another build of the same version
+    // also regenerates.
+    private static String toolBuild() {
+        String version = "";
+        try (InputStream properties = PersistCodeGeneratorTool.class.getClassLoader()
+                .getResourceAsStream(PersistToolsConstants.TomlFileConstants.VERSION_PROPERTIES_FILE)) {
+            if (properties != null) {
+                Properties loaded = new Properties();
+                loaded.load(properties);
+                version = loaded.getProperty("version", "");
+            }
+        } catch (IOException e) {
+            version = "";
+        }
+        CodeSource source = PersistCodeGeneratorTool.class.getProtectionDomain().getCodeSource();
+        if (source == null) {
+            return version;
+        }
+        try {
+            return version + " " + Files.getLastModifiedTime(Paths.get(source.getLocation().toURI())).toMillis();
+        } catch (URISyntaxException | IOException e) {
+            return version;
+        }
     }
 
     public static String readFileToString(Path filePath) throws IOException {

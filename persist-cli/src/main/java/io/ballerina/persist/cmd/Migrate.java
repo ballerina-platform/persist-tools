@@ -378,6 +378,9 @@ public class Migrate implements BLauncherCmd {
 
         } catch (BalException e) {
             errStream.println("Error getting entities: " + e.getMessage());
+            if (newMigrateDirectory != null && !newMigrateDirectory.delete()) {
+                errStream.println("Error: Failed to delete the new migration directory");
+            }
             return;
         }
 
