@@ -341,14 +341,6 @@ public class Migrate implements BLauncherCmd {
         try {
             Module previousModel = BalProjectUtils.getEntities(previousModelPath);
             Module currentModel = BalProjectUtils.getEntities(currentModelPath);
-            if (currentModel.getEntityMap().isEmpty()) {
-                errStream.printf("ERROR: the model definition file(%s) does not contain any valid entity.%n",
-                        currentModelPath.getFileName());
-                if (newMigrateDirectory != null && !newMigrateDirectory.delete()) {
-                    errStream.println("Error: Failed to delete the new migration directory");
-                }
-                return;
-            }
 
             queries = findDifferences(previousModel, currentModel);
 
@@ -386,6 +378,9 @@ public class Migrate implements BLauncherCmd {
 
         } catch (BalException e) {
             errStream.println("Error getting entities: " + e.getMessage());
+            if (newMigrateDirectory != null && !newMigrateDirectory.delete()) {
+                errStream.println("Error: Failed to delete the new migration directory");
+            }
             return;
         }
 
