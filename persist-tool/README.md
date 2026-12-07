@@ -9,6 +9,48 @@ There are two ways that you can use the bal persist feature.
 1. Integrate the client code generation with the package build.
 2. One-time generation of the client code against the data model.
 
+The tool can also expose the tables of a database as a REST (HTTP) or GraphQL API, with no hand-written service: see [Expose a database as a REST or GraphQL API](#expose-a-database-as-a-rest-or-graphql-api).
+
+## Expose a database as a REST or GraphQL API
+
+A data service is a generated CRUD API over the tables of a SQL database: list, get, create, update and delete, with filters, sorting, paging, relations and auth scopes. The `--dataservice` option takes `http` or `graphql`.
+
+From an existing database, introspect it and enable the data service in one step. Every pulled table is exposed, or only those named in `--expose-tables=<table1>,<table2>`:
+
+```
+$ bal persist pull --datastore mysql --host localhost --port 3306 --user root --database db --dataservice http
+$ bal build
+```
+
+`bal build` generates the persist client and the data service, and creates `Config.toml` with the database connection values. Fill them in, then run the service:
+
+```
+$ bal run
+$ curl localhost:9090/api/employees
+```
+
+From a new model, add the persist entry with a data service for the `mysql`, `mssql`, `postgresql` or `h2` datastore, annotate each entity to expose in `persist/model.bal` with `@dataservice:Expose`, and build:
+
+```
+$ bal persist add --datastore mysql --dataservice http
+$ bal build
+```
+
+### When to use
+
+Use a data service when the API is the tables as they are: create, read, update and delete, with filters, sorting, paging, relations and auth scopes. For custom business logic, a response shaped differently from the tables, or an operation that spans entities, write an `http` or `graphql` service that calls the generated persist client instead, as `ballerinax/persist.sql` shows. A service of the same protocol in the same package can attach to the generated `dataserviceListener` under another base path, so both are served on one port.
+
+### What the data service commands write
+
+- **`persist/model.bal`:** `bal persist pull --dataservice` names each entity after its table in the singular, such as `Order` for the `orders` table, which the service serves as `orders`. It writes `@dataservice:Expose` on each exposed entity, which allows create, read, update and delete. To restrict an entity, edit the annotation, such as `@dataservice:Expose {operations: [dataservice:READ]}` for read-only.
+- **`Ballerina.toml`:** `pull` and `add` write the `[tool.persist.options.dataservice]` table with `protocol`. It also takes `basePath`, `/api` or `/graphql` by default, `auth` and `introspection`.
+- **`generated/`:** `bal build` generates the persist client and the service, `dataservice.bal`, `dataservice_types.bal` and `dataservice_config.bal`. They are rewritten by the build and must not be edited. The generated code imports the database driver, so none is added by hand.
+- **`Config.toml`:** `bal build` creates the `[<packageName>]` table, named after the default module that holds the client, with `host`, `port`, `user`, `password` and `database` for `mysql`, `mssql` and `postgresql`. The password is never taken from the command line: `pull` prompts for it, and it is set here for the service.
+
+For the paths, methods and query parameters of the generated service, see `ballerina/dataservice.http`, and for the generated schema, `ballerina/dataservice.graphql`.
+
+To require credentials, set `auth = true` in the `[tool.persist.options.dataservice]` table of `Ballerina.toml`. For the annotations, the auth providers and the other runtime settings, such as the port and CORS, see `ballerina/dataservice`, `ballerina/dataservice.http` and `ballerina/dataservice.graphql`.
+
 ## Integrate the client code generation with the package build
 
 The Ballerina project should be initialized with `bal persist` before generating the derived types, clients, and script files. This can be done using the `add` command. You can specify the preferred data store and the module, which you need to generate files. If you do not specify the data store and the module, the default values will be used.
@@ -144,17 +186,25 @@ $ bal persist pull --datastore mysql --host localhost --port 3306 --user root --
 
 # To use interactive mode to select tables
 $ bal persist pull --datastore mysql --host localhost --port 3306 --user root --database db --tables
+
+# To also expose the tables as an HTTP data service (use `graphql` for a GraphQL data service)
+$ bal persist pull --datastore postgresql --host localhost --port 5432 --user postgres --database db --dataservice http
+
+# To expose only specific tables
+$ bal persist pull --datastore mssql --host localhost --port 1433 --user sa --database db --dataservice graphql --expose-tables=employees,departments
 ```
 
 | Command option |                                                                                          Description                                                                                           | Mandatory | Default Value |
 |:--------------:|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------:|:---------:|:-------------:|
 |  --datastore   |                              Used to indicate the preferred data store. Currently, `mysql`, `mssql`, and `postgresql` are supported.                                                           |    No     |     mysql     |
 |     --host     |                                                             Used to indicate the database host                                                                                                 |    Yes    |     None      |
-|     --port     |                                                             Used to indicate the database port                                                                                                 |    No     |     3306      |
+|     --port     |                                                             Used to indicate the database port                                                                                                 |    No     | `3306` for `mysql`, `5432` for `postgresql`, `1433` for `mssql` |
 |     --user     |                                                             Used to indicate the database user                                                                                                 |    Yes    |     None      |
 |   --database   |                                                             Used to indicate the database name                                                                                                 |    Yes    |     None      |
 |    --tables    |        Enables table selection. Accepts comma-separated table names. If no value is provided, triggers interactive mode. Tables referenced by foreign keys are auto-included.                  |    No     |  All tables   |
 |    --model     | Used to indicate the name of the model. If specified, writes to `persist/<model-name>/model.bal`. If not specified, writes to the root-level model at `persist/model.bal`.                    |    No     |      No       |
+| --dataservice | Exposes the pulled tables through a data service of the given protocol, `http` or `graphql`. See [Expose a database as a REST or GraphQL API](#expose-a-database-as-a-rest-or-graphql-api). | No | None |
+| --expose-tables | Exposes only the given tables, as comma-separated table names, out of the tables that `--tables` pulls. Requires `--dataservice`, unless the project already enables a data service. | No | All tables |
 
 The file structure of the project after executing the command will be as follows.
 
@@ -163,7 +213,6 @@ rainier
    ├── persist
          └── model.bal   
    ├── Ballerina.toml
-   ├── Config.toml
    └── main.bal
 ```
 
@@ -183,7 +232,7 @@ The behaviour of the `pull` command is as follows
 - You can use `--model` to write the generated model to a subdirectory at `persist/<model-name>/model.bal`.
 - If the user invokes the command while a `model.bal` file exists in the `persist` directory (or specific model directory if `--model` is used), it will prompt the user to confirm overwriting the existing `model.bal` file.
 - If the user introspects a database with unsupported data types, it will inform the user by giving a warning and will comment out the relevant field with the tag `[Unsupported[DATA_TYPE]]`.
-- The user must execute the `generate` command to generate the derived types and client API after running the `pull` command in order to use the client API in the project.
+- The `pull` command creates only the model. `bal build` generates the derived types and client API when the project has a `bal persist add` entry or the command ran with `--dataservice`. Otherwise, the user must execute the `generate` command after the `pull` command.
 
 ## Generate migration scripts for the model definition changes [Experimental]
 
