@@ -49,7 +49,7 @@ Use a data service when the API is the tables as they are: create, read, update 
 
 For the paths, methods and query parameters of the generated service, see `ballerina/dataservice.http`, and for the generated schema, `ballerina/dataservice.graphql`.
 
-To require credentials, set `auth = true` in the `[tool.persist.options.dataservice]` table of `Ballerina.toml`. For the annotations, the auth providers and the other runtime settings, such as the port and CORS, see `ballerina/dataservice`, `ballerina/dataservice.http` and `ballerina/dataservice.graphql`.
+To require credentials, set `auth = true` in the `[tool.persist.options.dataservice]` table of `Ballerina.toml`. For the annotations, the auth providers and the other runtime settings, such as the port and CORS, see `ballerina/dataservice`, `ballerina/dataservice.http` and `ballerina/dataservice.graphql`. The [specification](https://github.com/ballerina-platform/persist-tools/blob/main/docs/spec/spec.md#9-data-service-generation) describes the generation in full.
 
 ## Integrate the client code generation with the package build
 
