@@ -86,6 +86,8 @@ BALLERINA COMMANDS
        pull            Introspect the existing database schema and generate data model.
                        Supports --model option for subdirectory models and --dataservice option to
                        expose the tables through a data service.
+       push            Create the database and run the generated SQL script against it, for the 'mysql',
+                       'mssql' and 'postgresql' datastores. The tables are dropped and created again.
        migrate         Generate migration scripts to update the database based on the Ballerina schema changes.
                        Supports --model option for model-specific migrations.
 

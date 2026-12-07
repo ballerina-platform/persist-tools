@@ -17,6 +17,9 @@ DESCRIPTION
          database = "<db_name>"
          ```
 
+       The command supports the 'mysql', 'mssql' and 'postgresql' datastores. It creates the database if it does not
+       exist. The script drops the tables of the model and creates them again, so the data in them is lost.
+
 EXAMPLES
        Print the usage details of the `bal persist push` command.
           $ bal persist push --help
