@@ -133,7 +133,7 @@ The `bal persist add` command initializes a Ballerina project with the persisten
 | `--model` | The name of the model. | No | The root model |
 | `--eager-loading` | Makes the generated get-all methods return arrays instead of streams. Supported for `mysql`, `mssql`, `postgresql` and `h2`. For other datastores, the command gives a warning and ignores it. | No | Off |
 | `--with-init-params` | Makes the generated client take the database connection values as init parameters instead of configurable variables. | No | Off |
-| `--dataservice` | Enables a data service for the given protocol. Currently, `http` is supported. See [9](#9-data-service-generation). | No | None |
+| `--dataservice` | Enables a data service for the given protocol, `http` or `graphql`. See [9](#9-data-service-generation). | No | None |
 
 ### 3.3. Behaviour
 
