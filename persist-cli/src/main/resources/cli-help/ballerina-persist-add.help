@@ -30,7 +30,8 @@ OPTIONS
               It can be either 'inmemory' for non-SQL or 'h2' for SQL, as these are the supported datastores.
        --id <entry id>
               The identifier of the entry added to the Ballerina.toml file. If not specified, it is
-              'generate-db-client', or 'generate-<model-name>-client' when --model is given.
+              'generate-db-client', or 'generate-<model-name>-client' when --model is given, with the
+              model name in lowercase.
        --model <model-name>
               Specify the model name to create a subdirectory model. If not specified, creates a root-level model.
               Model names must be valid identifiers and cannot be reserved words like 'migrations'.

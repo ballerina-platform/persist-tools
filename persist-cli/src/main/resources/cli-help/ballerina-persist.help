@@ -50,7 +50,7 @@ DESCRIPTION
        For the 'mysql', 'mssql', 'postgresql' and 'h2' datastores, the tool can also generate a data service, which
        serves the entities that have the @dataservice:Expose annotation as a REST (HTTP) or GraphQL API. Use the
        --dataservice option of the add, pull or generate command. For example, to expose the tables of an existing
-       database:
+       database from a package that is not yet initialized for persistence:
 
        $ bal persist pull --datastore mysql --host localhost --user root --database db --dataservice http
        $ bal build

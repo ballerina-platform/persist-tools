@@ -18,11 +18,13 @@ DESCRIPTION
          ```
 
        The command supports the 'mysql', 'mssql' and 'postgresql' datastores. It creates the database if it does not
-       exist. The script drops the tables of the model and creates them again, so the data in them is lost.
+       exist. The command runs the generated script.sql file as it is and does not regenerate it, so run
+       `bal build` or `bal persist generate` after changing the model. The script drops the tables it defines
+       and creates them again, so the data in them is lost.
 
 EXAMPLES
        Print the usage details of the `bal persist push` command.
           $ bal persist push --help
 
-       Generate SQL script for entities defined in the model definition file and execute the script against the Database.
+       Execute the generated SQL script against the Database.
           $ bal persist push

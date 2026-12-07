@@ -60,7 +60,8 @@ OPTIONS
        --expose-tables <table1,table2,...>
               The tables whose entities are annotated. Without it, every pulled entity that a data
               service can serve is annotated, and each one left out is named in a warning. With it, a
-              table that is not pulled or cannot be served is an error, and nothing is written.
+              table that is not pulled or cannot be served is an error, and neither the model file nor
+              the Ballerina.toml file is written.
               Requires --dataservice, unless the entry of persist/model.bal already enables a data service.
        -h, --help
            Print the usage details of all commands.
