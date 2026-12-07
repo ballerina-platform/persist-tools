@@ -54,6 +54,8 @@ Use a data service when the API is the tables as they are: create, read, update 
 - **`generated/`:** `bal build` generates the persist client and the service, `dataservice.bal`, `dataservice_types.bal` and `dataservice_config.bal`. They are rewritten by the build and must not be edited. The generated code imports the database driver, so none is added by hand.
 - **`Config.toml`:** `bal build` creates the `[<packageName>]` table, named after the default module that holds the client, with `host`, `port`, `user`, `password` and `database` for `mysql`, `mssql` and `postgresql`. The password is never taken from the command line: `pull` prompts for it, and it is set here for the service.
 
+`bal persist generate --dataservice` generates the same client and service once, outside the build: the service files are written into the package root, are the user's code to edit, and are replaced if the command runs again.
+
 For the paths, methods and query parameters of the generated service, see `ballerina/dataservice.http`, and for the generated schema, `ballerina/dataservice.graphql`.
 
 To require credentials, set `auth = true` in the `[tool.persist.options.dataservice]` table of `Ballerina.toml`. For the annotations, the auth providers and the other runtime settings, such as the port and CORS, see `ballerina/dataservice`, `ballerina/dataservice.http` and `ballerina/dataservice.graphql`. The [specification](https://github.com/ballerina-platform/persist-tools/blob/main/docs/spec/spec.md#9-data-service-generation) describes the generation in full.
@@ -72,6 +74,7 @@ $ bal persist add --datastore mysql --module store --test-datastore h2
 |     --module     |                                               Used to indicate the persist-enabled module in which the files are generated.                                                                    |     No     | `<root_module>` |
 | --test-datastore |              Used to indicate the preferred data store for the test cases. It can be either `inmemory` for non-SQL or `h2` for SQL, as these are the supported datastore.                      |     No     |       No        |
 |     --model      | Used to indicate the name of the model. If specified, creates a subdirectory model at `persist/<model-name>/model.bal`. If not specified, creates a root-level model at `persist/model.bal`.   |     No     |       No        |
+| --dataservice | Used to enable a data service of the given protocol, `http` or `graphql`, which `bal build` generates with the client. It cannot be combined with `--module` or `--model`. See [Expose a database as a REST or GraphQL API](#expose-a-database-as-a-rest-or-graphql-api). | No | None |
 
 The command initializes the `bal persist` feature in the project. This command will do the following,
 
@@ -155,6 +158,7 @@ bal persist generate --datastore mysql --module store --test-datastore h2
 |     --module     |                                               Used to indicate the persist-enabled module in which the files are generated.                                                                    |    No     | `<package_name>` |
 | --test-datastore |              Used to indicate the preferred data store for the test cases. It can be either `inmemory` for non-SQL or `h2` for SQL, as these are the supported datastore.                      |    No     |       No       |
 |     --model      | Used to indicate the name of the model. If specified, uses the subdirectory model at `persist/<model-name>/model.bal`. If not specified, uses the root-level model at `persist/model.bal`.     |    No     |       No       |
+| --dataservice | Used to also generate a data service of the given protocol, `http` or `graphql`, once into the package root. It cannot be combined with `--module` or `--model`. See [Expose a database as a REST or GraphQL API](#expose-a-database-as-a-rest-or-graphql-api). | No | None |
 
 If the module name is provided, it will generate the files under a new subdirectory with the module name like below. Otherwise, it will generate the files under the `root` directory.
 
