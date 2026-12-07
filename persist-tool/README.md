@@ -202,7 +202,7 @@ $ bal persist pull --datastore mssql --host localhost --port 1433 --user sa --da
 |     --user     |                                                             Used to indicate the database user                                                                                                 |    Yes    |     None      |
 |   --database   |                                                             Used to indicate the database name                                                                                                 |    Yes    |     None      |
 |    --tables    |        Enables table selection. Accepts comma-separated table names. If no value is provided, triggers interactive mode. Tables referenced by foreign keys are auto-included.                  |    No     |  All tables   |
-|    --model     | Used to indicate the name of the model. If specified, writes to `persist/<model-name>/model.bal`. If not specified, writes to the root-level model at `persist/model.bal`.                    |    No     |      No       |
+|    --model     | Used to indicate the name of the model. If specified, writes to `persist/<model-name>/model.bal`. If not specified, writes to the root-level model at `persist/model.bal`. It cannot be combined with `--dataservice`.                    |    No     |      No       |
 | --dataservice | Exposes the pulled tables through a data service of the given protocol, `http` or `graphql`. It cannot be combined with `--model`. See [Expose a database as a REST or GraphQL API](#expose-a-database-as-a-rest-or-graphql-api). | No | None |
 | --expose-tables | Exposes only the given tables, as comma-separated table names, out of the tables that `--tables` pulls. Requires `--dataservice`, unless the project already enables a data service. | No | All tables |
 
@@ -231,6 +231,7 @@ The behaviour of the `pull` command is as follows
 - By default (without `--tables`), all tables in the database will be introspected. Use `--tables=table1,table2` to introspect specific tables, or `--tables` without a value to trigger interactive selection mode. Tables referenced by foreign keys are automatically included.
 - You can use `--model` to write the generated model to a subdirectory at `persist/<model-name>/model.bal`.
 - If the user invokes the command while a `model.bal` file exists in the `persist` directory (or specific model directory if `--model` is used), it will prompt the user to confirm overwriting the existing `model.bal` file.
+- To pull again into a model that already has a data service, run the command without `--dataservice`. The tables are exposed for the protocol in `Ballerina.toml`, and with `--dataservice` the command fails.
 - If the user introspects a database with unsupported data types, it will inform the user by giving a warning and will comment out the relevant field with the tag `[Unsupported[DATA_TYPE]]`.
 - The `pull` command creates the model and, with `--dataservice`, the entry of the model in `Ballerina.toml`. `bal build` generates the derived types and client API of a model that has an entry in `Ballerina.toml`, from `bal persist add` or from `pull --dataservice`. For a model without one, such as a model pulled with `--model` into a project whose entry is of the default model, the user must execute the `generate` command after the `pull` command.
 
