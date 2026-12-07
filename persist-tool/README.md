@@ -15,7 +15,7 @@ The tool can also expose the tables of a database as a REST (HTTP) or GraphQL AP
 
 A data service is a generated CRUD API over the tables of a SQL database: list, get, create, update and delete, with filters, sorting, paging, relations and auth scopes. The `--dataservice` option takes `http` or `graphql`.
 
-From an existing database, introspect it and enable the data service in one step. Every pulled table that a data service can serve is exposed, or only those named in `--expose-tables=<table1>,<table2>`. Without `--expose-tables`, `pull` leaves out each table that a data service cannot serve, such as one with an unsupported column type, and names it in a warning. With `--expose-tables`, naming such a table, or a table that is not pulled, is an error, and nothing is written:
+From an existing database, introspect it and enable the data service in one step. Every pulled table that a data service can serve is exposed, or only those named in `--expose-tables=<table1>,<table2>`. Without `--expose-tables`, a table that a data service cannot serve, such as one with an unsupported column type, stays in the model but is not exposed, and `pull` names it in a warning. With `--expose-tables`, naming such a table, or a table that is not pulled, is an error, and nothing is written:
 
 ```
 $ bal persist pull --datastore mysql --host localhost --port 3306 --user root --database db --dataservice http
