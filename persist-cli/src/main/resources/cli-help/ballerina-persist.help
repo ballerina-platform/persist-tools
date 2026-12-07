@@ -46,6 +46,15 @@ DESCRIPTION
        For multi-model projects, each model can have its own datastore configuration,
        migrations, and generated client code.
 
+       Data Service:
+       For the 'mysql', 'mssql', 'postgresql' and 'h2' datastores, the tool can also generate a data service, which
+       serves the entities that have the @dataservice:Expose annotation as a REST (HTTP) or GraphQL API. Use the
+       --dataservice option of the add, pull or generate command. For example, to expose the tables of an existing
+       database from a package that is not yet initialized for persistence:
+
+       $ bal persist pull --datastore mysql --host localhost --user root --database db --dataservice http
+       $ bal build
+
        Apart from the above commands, the following commands are also available:
 
        $ bal persist init [--model <model-name>]
@@ -68,13 +77,17 @@ BALLERINA COMMANDS
        The below is a list of available subcommands:
 
        add             Initialize the package for persistence and integrate the client generation to
-                       the `bal build` command. Supports --model option for multi-model projects.
+                       the `bal build` command. Supports --model option for multi-model projects and
+                       --dataservice option to also generate a data service.
        init            Initialize the package for persistence and create the "persist" directory and data model file.
                        Supports --model option for subdirectory models.
        generate        Generate the client API based on the data model defined in the "persist" directory.
                        Supports --model option for subdirectory models.
        pull            Introspect the existing database schema and generate data model.
-                       Supports --model option for subdirectory models.
+                       Supports --model option for subdirectory models and --dataservice option to
+                       expose the tables through a data service.
+       push            Create the database and run the generated SQL script against it, for the 'mysql',
+                       'mssql' and 'postgresql' datastores. The tables are dropped and created again.
        migrate         Generate migration scripts to update the database based on the Ballerina schema changes.
                        Supports --model option for model-specific migrations.
 

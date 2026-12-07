@@ -2,7 +2,7 @@ NAME
        bal persist migrate - Generate migration scripts to update the database based on the Ballerina schema changes.
 
 SYNOPSIS
-       bal persist migrate [<migration label>]
+       bal persist migrate <migration label>
                            [--model <model-name>]
                            [<-h> | <--help>]
 
@@ -11,6 +11,8 @@ DESCRIPTION
        The generated SQL script updates the database to the state of the current schema file. If there is no 
        previous migration, the current schema file is considered as the first migration and initializes the 
        migrations folder.
+
+       Migrations are experimental and are supported only for the 'mysql' datastore.
        
        By default, works with the root-level model at persist/model.bal and stores migrations in persist/migrations/.
        Use the --model option to work with a subdirectory model at persist/<model-name>/model.bal and store 
@@ -18,7 +20,7 @@ DESCRIPTION
 
 OPTIONS
        <migration label>
-            The label for the current migration.
+            The label for the current migration. This argument is required.
        --model <model-name>
             Specify the model name to work with a subdirectory model. If not specified, uses the root-level model.
             Migrations will be stored in persist/<model-name>/migrations/ for subdirectory models.

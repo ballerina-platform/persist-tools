@@ -5,7 +5,7 @@ SYNOPSIS
        bal persist pull [--datastore <store type>]
                         [--host <host address>]
                         [--port <port number>]
-                        [--user <database user]
+                        [--user <database user>]
                         [--database <database name>]
                         [--tables[=<table1,table2,...>]]
                         [--model <model-name>]
@@ -40,7 +40,8 @@ OPTIONS
        --host <host address>
               The host address of the database server.
        --port <port number>
-              The port number of the database server.
+              The port number of the database server. If not specified, the default port of the datastore
+              is used: 3306 for 'mysql', 5432 for 'postgresql' and 1433 for 'mssql'.
        --user <database user>
               The username for database authentication.
        --database <database name>
@@ -53,13 +54,15 @@ OPTIONS
        --dataservice <protocol>
               Annotate the pulled entities with @dataservice:Expose and set 'options.dataservice.protocol'
               in the [[tool.persist]] entry of persist/model.bal, creating the entry if there is none.
-              The supported protocol is 'http'. It cannot be combined with --model. Without it, an entry
+              The supported protocols are 'http' and 'graphql'. It cannot be combined with --model. Without it, an entry
               that already has options.dataservice keeps its data service: the pulled entities are
               annotated with the entry's protocol and the entry is left unchanged.
        --expose-tables <table1,table2,...>
-              The tables whose entities are annotated. Without it, every pulled entity without an
-              unsupported data type is annotated. Requires --dataservice, unless the entry of
-              persist/model.bal already enables a data service.
+              The tables whose entities are annotated. Without it, every pulled entity that a data
+              service can serve is annotated, and each one left out is named in a warning. With it, a
+              table that is not pulled or cannot be served is an error, and neither the model file nor
+              the Ballerina.toml file is written.
+              Requires --dataservice, unless the entry of persist/model.bal already enables a data service.
        -h, --help
            Print the usage details of all commands.
 

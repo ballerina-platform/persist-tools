@@ -5,6 +5,7 @@ SYNOPSIS
        bal persist add [--module <module name>]
                         [--datastore <store type>]
                         [--test-datastore <store type>]
+                        [--id <entry id>]
                         [--model <model-name>]
                         [--dataservice <protocol>]
                         [<-h> | <--help>]
@@ -27,13 +28,18 @@ OPTIONS
        --test-datastore <store type>
               The type of the datastore to be used for testing.
               It can be either 'inmemory' for non-SQL or 'h2' for SQL, as these are the supported datastores.
+       --id <entry id>
+              The identifier of the entry added to the Ballerina.toml file. If not specified, it is
+              'generate-db-client', or 'generate-<model-name>-client' when --model is given, with the
+              model name in lowercase.
        --model <model-name>
               Specify the model name to create a subdirectory model. If not specified, creates a root-level model.
               Model names must be valid identifiers and cannot be reserved words like 'migrations'.
        --dataservice <protocol>
               Add 'options.dataservice.protocol' to the entry, so that the build also generates a data
               service over the entities that have the @dataservice:Expose annotation. The supported
-              protocol is 'http'. It cannot be combined with --module, --model or --with-init-params.
+              protocols are 'http' and 'graphql', for the 'mysql', 'mssql', 'postgresql' and 'h2'
+              datastores. It cannot be combined with --module, --model or --with-init-params.
        -h, --help
            Print the usage details of all commands.
 
