@@ -1248,6 +1248,26 @@ public class ToolingGenerateTest {
         assertGeneratedSources(subDir);
     }
 
+    @Test(enabled = true)
+    @Description("A Config.toml table whose key is the quoted module name is the module's configuration, so no " +
+            "second table is appended")
+    public void testGenerateWithQuotedConfigTomlKey() {
+        String subDir = "tool_test_generate_130_quoted_config_key";
+        updateOutputBallerinaToml(subDir);
+        executeGenerateCommand(subDir, "--datastore", "mysql", "--module", "persist_generate_130");
+        assertGeneratedSources(subDir);
+    }
+
+    @Test(enabled = true)
+    @Description("A Config.toml table whose key quotes the module segment of the module name is the module's " +
+            "configuration, so no second table is appended")
+    public void testGenerateWithQuotedConfigTomlKeySegment() {
+        String subDir = "tool_test_generate_131_quoted_config_key_segment";
+        updateOutputBallerinaToml(subDir);
+        executeGenerateCommand(subDir, "--datastore", "mysql", "--module", "foo");
+        assertGeneratedSources(subDir);
+    }
+
     // Multi-model support tests
 
     @Test

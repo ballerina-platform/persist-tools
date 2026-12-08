@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - [Keep every `ballerina/constraint` annotation of the model in the generated types](https://github.com/ballerina-platform/ballerina-library/issues/9376)
+- [Fix `bal persist` appending a duplicate table to `Config.toml` when the existing table key is quoted](https://github.com/ballerina-platform/ballerina-library/issues/10042)
 
 ## [1.10.1] - 2026-12-04
 
