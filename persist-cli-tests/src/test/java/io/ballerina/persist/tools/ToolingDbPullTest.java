@@ -23,17 +23,21 @@ import io.ballerina.persist.configuration.DatabaseConfiguration;
 import io.ballerina.persist.tools.utils.GeneratedSourcesTestUtils;
 import jdk.jfr.Description;
 import org.junit.jupiter.api.condition.OS;
+import org.testng.Assert;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 import picocli.CommandLine;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.PrintStream;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.List;
 
 import static io.ballerina.persist.tools.utils.DatabaseTestUtils.createFromDatabaseScript;
 import static io.ballerina.persist.tools.utils.DatabaseTestUtils.resetMsSqlDatabase;
@@ -808,6 +812,21 @@ public class ToolingDbPullTest {
     }
 
     @Test(enabled = true)
+    @Description("[PosgreSql] Create a model.bal file from a generated script with foreign key indexes, and warn " +
+            "about the foreign key that has no index.")
+    public void pullTestPostgreSqlForeignKeyIndexes() throws BalException {
+        if (OS.WINDOWS.isCurrentOs()) {
+            return;
+        }
+        String subDir = "tool_test_pull_foreign_key_index_postgresql";
+        resetPostgreSqlDatabase(postgresDbConfig, true);
+        createFromDatabaseScript(subDir, "postgresql", postgresDbConfig);
+        String output = executeDefaultPullCommandAndGetOutput(subDir, "postgresql", postgresDbConfig);
+        assertGeneratedSources(subDir);
+        assertForeignKeyIndexWarning(output);
+    }
+
+    @Test(enabled = true)
     @Description("[PosgreSql] Create a model.bal file skipping a foreign key owned by a table without a primary key.")
     public void pullTestPostgreSqlWithForeignKeyFromTableWithoutPrimaryKey() throws BalException {
         runIntrospectionTestPostgreSql("tool_test_pull_53_postgresql");
@@ -995,6 +1014,21 @@ public class ToolingDbPullTest {
     }
 
     @Test(enabled = true)
+    @Description("[MsSql] Create a model.bal file from a generated script with foreign key indexes, and warn " +
+            "about the foreign key that has no index.")
+    public void pullTestMsSqlForeignKeyIndexes() throws BalException {
+        if (OS.WINDOWS.isCurrentOs()) {
+            return;
+        }
+        String subDir = "tool_test_pull_foreign_key_index_mssql";
+        resetMsSqlDatabase(mssqlDbConfig, true);
+        createFromDatabaseScript(subDir, "mssql", mssqlDbConfig);
+        String output = executeDefaultPullCommandAndGetOutput(subDir, "mssql", mssqlDbConfig);
+        assertGeneratedSources(subDir);
+        assertForeignKeyIndexWarning(output);
+    }
+
+    @Test(enabled = true)
     @Description("[MSSQL] Test the --tables option to introspect only selected tables.")
     public void pullTestMsSqlWithTablesOption() throws BalException {
         if (OS.WINDOWS.isCurrentOs()) {
@@ -1074,6 +1108,28 @@ public class ToolingDbPullTest {
         } catch (Exception e) {
             throw new BalException("Error occurred while executing pull command: " + e.getMessage());
         }
+    }
+
+    private static String executeDefaultPullCommandAndGetOutput(String subDir, String datastore,
+            DatabaseConfiguration dbConfig) throws BalException {
+        PrintStream originalSystemErr = System.err;
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        try (PrintStream printStream = new PrintStream(outputStream, true, StandardCharsets.UTF_8)) {
+            System.setErr(printStream);
+            executeDefaultPullCommand(subDir, datastore, dbConfig);
+        } finally {
+            System.setErr(originalSystemErr);
+        }
+        return outputStream.toString(StandardCharsets.UTF_8);
+    }
+
+    private static void assertForeignKeyIndexWarning(String output) {
+        // the password prompt does not end its line, so the first message follows it
+        List<String> warnings = output.lines().filter(line -> line.contains("has no index"))
+                .map(line -> line.substring(line.indexOf("WARNING:"))).toList();
+        Assert.assertEquals(warnings, List.of("WARNING: Foreign key 'fk_audit_log_employee' in table 'AuditLog' " +
+                "has no index that starts with its column(s) employeeId. Queries that fetch the relation scan " +
+                "the whole table."));
     }
 
     private static void executeDefaultPullCommand(String subDir, String simulatedInput, DatabaseConfiguration dbConfig,

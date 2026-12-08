@@ -341,8 +341,18 @@ The database schema in `script.sql` creates:
 
 1. A table for each entity, with the defined primary keys.
 2. Foreign key associations between the tables, if the model defines associations between entities.
+3. An index for each index that the model declares with `@sql:Index` or `@sql:UniqueIndex`.
+4. For the `postgresql` and `mssql` datastores, an index for each foreign key, because these databases do not index foreign key columns on their own. The scripts of the other datastores have no such index.
 
 Before it creates each table, the script drops the table if it exists.
+
+A foreign key index covers all the columns of the foreign key, in the order of the foreign key. The script does not create it when the foreign key is already indexed, which is when:
+
+- the foreign key is that of a one to one association, which has a unique constraint,
+- the columns of the foreign key are the leading columns of an index declared with `@sql:Index` or `@sql:UniqueIndex`, in any order, or
+- the columns of the foreign key are the leading columns of the primary key, in any order.
+
+The index is named `idx_<table>_<column>`, in lower case, from the table name and the column names of the foreign key in the database, with the column names of a composite foreign key joined by `_`. A name longer than the identifier limit of the database, 63 bytes for `postgresql` and 128 characters for `mssql`, is cut to the limit and ends with `_` and eight hexadecimal digits derived from the full name. When the name is the name of another index of the model, compared without case, it takes the suffix `_1`, or the next free number.
 
 ### 5.8. Native dependencies
 
@@ -437,7 +447,8 @@ The database configuration is given as command-line options:
 4. If a `model.bal` file is present in the `persist` directory, or in the named model's directory when `--model` is given, the command prompts the user to confirm overwriting it.
 5. The command creates a `model.bal` file with the entities and relations based on the introspected schema of the database.
 6. When the database has a column of an unsupported data type, the command gives a warning and comments out the relevant field with the tag `[Unsupported[DATA_TYPE]]`.
-7. The command does not change the schema of the database in any way.
+7. For the `postgresql` and `mssql` datastores, the command gives a warning for each foreign key of an introspected table whose columns are not the leading columns of the primary key or of an index. The warning names the table and the columns. The command does not add an index to the model for it.
+8. The command does not change the schema of the database in any way.
 
 ### 7.4. Table selection
 

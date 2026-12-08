@@ -1,0 +1,9 @@
+[[tool.persist]]
+options.datastore = "mysql"
+module = "persist_foreign_key_index.entities"
+[[tool.persist]]
+options.datastore = "mssql"
+module = "persist_foreign_key_index.mssql_entities"
+[[tool.persist]]
+options.datastore = "postgresql"
+module = "persist_foreign_key_index.postgresql_entities"

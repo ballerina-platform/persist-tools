@@ -37,3 +37,4 @@ CREATE TABLE "Post" (
 );
 
 
+CREATE INDEX "idx_post_userid" ON "Post" ("userId");

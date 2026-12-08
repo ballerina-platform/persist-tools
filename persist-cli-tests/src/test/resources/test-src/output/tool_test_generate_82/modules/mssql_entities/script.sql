@@ -28,3 +28,4 @@ CREATE TABLE [Car] (
 
 CREATE INDEX [ownerId] ON [Car] ([ownerId]);
 CREATE INDEX [ownerNic] ON [Car] ([OWNER_NIC]);
+CREATE INDEX [idx_car_ownerid_owner_nic] ON [Car] ([ownerId], [OWNER_NIC]);

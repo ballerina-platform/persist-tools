@@ -130,6 +130,7 @@ public abstract class Introspector {
             } catch (SQLException e) {
                 throw new BalException("failed to read database schema: " + e.getMessage());
             }
+            warnForeignKeysWithoutIndex();
             mapDatabaseSchemaToModule();
             return moduleBuilder.build();
         } finally {
@@ -305,6 +306,35 @@ public abstract class Introspector {
         mapEnums();
         mapEntities();
         entityMap.forEach(moduleBuilder::addEntity);
+    }
+
+    private void warnForeignKeysWithoutIndex() {
+        String provider = persistConfiguration.getProvider();
+        // MySQL indexes foreign key columns on its own.
+        if (!PersistToolsConstants.SupportedDataSources.POSTGRESQL_DB.equals(provider) &&
+                !PersistToolsConstants.SupportedDataSources.MSSQL_DB_ALT.equals(provider)) {
+            return;
+        }
+        for (SqlForeignKey sqlForeignKey : this.sqlForeignKeys) {
+            Set<String> foreignKeyColumns = new HashSet<>(sqlForeignKey.getColumnNames());
+            boolean indexed = tables.stream()
+                    .filter(table -> table.getTableName().equals(sqlForeignKey.getTableName()))
+                    .anyMatch(table -> startsWithColumns(table.getColumns().stream()
+                            .filter(SqlColumn::getIsPrimaryKey).map(SqlColumn::getColumnName).toList(),
+                            foreignKeyColumns) || table.getIndexes().stream()
+                            .anyMatch(index -> startsWithColumns(index.getColumnNames(), foreignKeyColumns)));
+            if (!indexed) {
+                errStream.println("WARNING: Foreign key '" + sqlForeignKey.getConstraintName() + "' in table '" +
+                        sqlForeignKey.getTableName() + "' has no index that starts with its column(s) " +
+                        String.join(", ", sqlForeignKey.getColumnNames()) +
+                        ". Queries that fetch the relation scan the whole table.");
+            }
+        }
+    }
+
+    private static boolean startsWithColumns(List<String> indexColumns, Set<String> columns) {
+        return indexColumns.size() >= columns.size() &&
+                new HashSet<>(indexColumns.subList(0, columns.size())).equals(columns);
     }
 
     private void mapEnums() {
