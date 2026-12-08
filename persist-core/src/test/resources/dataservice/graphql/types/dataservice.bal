@@ -228,6 +228,7 @@ isolated function dataserviceCreateReading(ReadingInsertInput[] input) returns R
     foreach ReadingInsertInput entry in input {
         values.push(check transformInputToReadingInsert(entry));
     }
+    Reading[] created = [];
     do {
         transaction {
             int[] keys = check dataserviceClient->/readings.post(values);
@@ -240,11 +241,12 @@ isolated function dataserviceCreateReading(ReadingInsertInput[] input) returns R
             Reading[] rows = check from Reading item in stored
                 select item;
             check dataservice:orderByKeys(rows, dataserviceReadingEntity, keyValues);
+            created = rows;
             check commit;
-            return from Reading item in rows
-                select new ReadingObject(item);
         }
     } on fail error err {
         return err is dsGraphql:Error ? err : dsGraphql:toCreateError(err, "Reading");
     }
+    return from Reading item in created
+        select new ReadingObject(item);
 }
