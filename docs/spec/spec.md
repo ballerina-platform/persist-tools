@@ -1010,6 +1010,7 @@ listener graphql:Listener dataserviceListener =
     cors: dataserviceConfig.serviceConfig.cors,
     maxQueryDepth: dataserviceConfig.serviceConfig.maxQueryDepth,
     queryComplexityConfig: {maxComplexity: dataserviceConfig.serviceConfig.maxQueryComplexity},
+    documentCacheConfig: {maxSize: 100},
     contextInit: dataserviceInitContext,
     validation: false
 }
@@ -1023,7 +1024,7 @@ service graphql:Service /graphql on dataserviceListener {
 }
 ```
 
-The service's base path is `options.dataservice.basePath`. `contextInit` is set when the model offers a to-one relation or `auth` is `true`; see [Relations](#984-relations) and [Auth](#987-auth). A document is sent with `POST` and `Content-Type: application/json`, or, without auth, with `GET` and the `query` and `operationName` query parameters, as `ballerina/graphql` accepts them. A document with variables is sent with `POST`. The service's functions come from [`ballerina/dataservice.graphql`](https://github.com/ballerina-platform/module-ballerina-dataservice.graphql/blob/main/docs/spec/spec.md), imported as `dsGraphql`.
+The service's base path is `options.dataservice.basePath`. `contextInit` is set when the model offers a to-one relation or `auth` is `true`; see [Relations](#984-relations) and [Auth](#987-auth). `documentCacheConfig` keeps the parsed documents of recent requests, so a document sent again, such as one that takes its values as variables, is not parsed again. A document is sent with `POST` and `Content-Type: application/json`, or, without auth, with `GET` and the `query` and `operationName` query parameters, as `ballerina/graphql` accepts them. A document with variables is sent with `POST`. The service's functions come from [`ballerina/dataservice.graphql`](https://github.com/ballerina-platform/module-ballerina-dataservice.graphql/blob/main/docs/spec/spec.md), imported as `dsGraphql`.
 
 For an entity `Employee` with the collection name `employees` and key `id`:
 
