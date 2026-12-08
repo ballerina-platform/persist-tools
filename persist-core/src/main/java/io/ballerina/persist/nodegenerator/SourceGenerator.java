@@ -31,9 +31,15 @@ import io.ballerina.persist.nodegenerator.syntax.utils.AppScriptUtils;
 import io.ballerina.persist.nodegenerator.syntax.utils.SqlScriptUtils;
 import io.ballerina.toml.syntax.tree.DocumentMemberDeclarationNode;
 import io.ballerina.toml.syntax.tree.DocumentNode;
+import io.ballerina.toml.syntax.tree.IdentifierLiteralNode;
+import io.ballerina.toml.syntax.tree.KeyNode;
 import io.ballerina.toml.syntax.tree.KeyValueNode;
+import io.ballerina.toml.syntax.tree.LiteralStringLiteralNode;
+import io.ballerina.toml.syntax.tree.StringLiteralNode;
 import io.ballerina.toml.syntax.tree.TableArrayNode;
 import io.ballerina.toml.syntax.tree.TableNode;
+import io.ballerina.toml.syntax.tree.Token;
+import io.ballerina.toml.syntax.tree.ValueNode;
 import io.ballerina.tools.text.TextDocument;
 import io.ballerina.tools.text.TextDocuments;
 import org.ballerinalang.formatter.core.Formatter;
@@ -45,6 +51,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -340,7 +348,7 @@ public class SourceGenerator {
                     moduleMembers = moduleMembers.add(member);
                 } else if (member instanceof TableNode node) {
                     moduleMembers = moduleMembers.add(member);
-                    if (node.identifier().toSourceCode().trim().equals(moduleName)) {
+                    if (tableKeySegments(node.identifier()).equals(moduleKeySegments(moduleName))) {
                         configExists = true;
                     }
                 } else if (member instanceof TableArrayNode) {
@@ -360,5 +368,42 @@ public class SourceGenerator {
             textDocument = TextDocuments.from(documentNode.toSourceCode());
         }
         return SyntaxTree.from(textDocument);
+    }
+
+    /**
+     * Returns the segments of a TOML table key with their quotes removed, so that {@code ["app"]},
+     * {@code ['app']} and {@code [app]}, which TOML treats as the same table, give the same segments.
+     * The segments are kept as a list rather than joined with a period, because {@code ["my.module"]} is a single
+     * segment that contains a period and names a different table from {@code [my.module]}.
+     *
+     * @param key the key of a TOML table
+     * @return the unquoted segments of the key, in order
+     */
+    private static List<String> tableKeySegments(KeyNode key) {
+        List<String> segments = new ArrayList<>();
+        for (ValueNode segment : key.value()) {
+            if (segment instanceof IdentifierLiteralNode bareKey) {
+                segments.add(bareKey.value().text());
+            } else if (segment instanceof StringLiteralNode basicString) {
+                segments.add(basicString.content().map(Token::text).orElse(""));
+            } else if (segment instanceof LiteralStringLiteralNode literalString) {
+                segments.add(literalString.content().map(Token::text).orElse(""));
+            } else {
+                segments.add(segment.toSourceCode().trim());
+            }
+        }
+        return segments;
+    }
+
+    /**
+     * Returns the segments of the module name to compare with {@link #tableKeySegments(KeyNode)}. A module name
+     * contains only alphanumerics, underscores and periods, so it is the bare dotted key whose segments are the
+     * names between its periods.
+     *
+     * @param moduleName the module name, qualified with the package name
+     * @return the segments of the module name, in order
+     */
+    private static List<String> moduleKeySegments(String moduleName) {
+        return List.of(moduleName.split("\\.", -1));
     }
 }

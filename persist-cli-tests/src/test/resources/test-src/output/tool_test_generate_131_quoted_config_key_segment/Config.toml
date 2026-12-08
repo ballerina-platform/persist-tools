@@ -1,0 +1,6 @@
+[persist_generate_131."foo"]
+host = "db.example"
+port = 3306
+user = "u"
+password = "p"
+database = "d"
