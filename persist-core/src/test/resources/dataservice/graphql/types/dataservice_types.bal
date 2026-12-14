@@ -10,9 +10,19 @@ import ballerina/time;
 # A reading, with a field of each type.
 public isolated service class ReadingObject {
     private final readonly & Reading row;
+    private final string dayText;
+    private final string atText;
+    private final string localTimeText;
+    private final string instantText;
+    private final string? endDayText;
 
     isolated function init(Reading row) {
         self.row = row.cloneReadOnly();
+        self.dayText = dataservice:dateToString(row.day);
+        self.atText = dataservice:timeOfDayToString(row.at);
+        self.localTimeText = dataservice:civilToString(row.localTime);
+        self.instantText = dataservice:utcToString(row.instant);
+        self.endDayText = let time:Date? value = row.endDay in value is () ? () : dataservice:dateToString(value);
     }
 
     # The `id` field of `Reading`
@@ -44,26 +54,23 @@ public isolated service class ReadingObject {
 
     # The `day` field of `Reading`, as an ISO 8601 date
     # + return - The value
-    isolated resource function get day() returns string => dataservice:dateToString(self.row.day);
+    isolated resource function get day() returns string => self.dayText;
 
     # The `at` field of `Reading`, as an ISO 8601 time
     # + return - The value
-    isolated resource function get at() returns string => dataservice:timeOfDayToString(self.row.at);
+    isolated resource function get at() returns string => self.atText;
 
     # The `localTime` field of `Reading`, as an ISO 8601 date-time without an offset
     # + return - The value
-    isolated resource function get localTime() returns string => dataservice:civilToString(self.row.localTime);
+    isolated resource function get localTime() returns string => self.localTimeText;
 
     # The `instant` field of `Reading`, as an ISO 8601 date-time in UTC
     # + return - The value
-    isolated resource function get instant() returns string => dataservice:utcToString(self.row.instant);
+    isolated resource function get instant() returns string => self.instantText;
 
     # The `endDay` field of `Reading`, as an ISO 8601 date
     # + return - The value
-    isolated resource function get endDay() returns string? {
-        time:Date? value = self.row.endDay;
-        return value is () ? () : dataservice:dateToString(value);
-    }
+    isolated resource function get endDay() returns string? => self.endDayText;
 
     # The `payload` field of `Reading`, as a base64 string
     # + return - The value
