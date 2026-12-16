@@ -311,6 +311,7 @@ public class ToolingDataServiceTest {
                 "    cors: dataserviceConfig.serviceConfig.cors,\n" +
                 "    maxQueryDepth: dataserviceConfig.serviceConfig.maxQueryDepth,\n" +
                 "    queryComplexityConfig: {maxComplexity: dataserviceConfig.serviceConfig.maxQueryComplexity},\n" +
+                "    documentCacheConfig: {maxSize: 100},\n" +
                 "    validation: false\n}\nservice graphql:Service /graphql on dataserviceListener {"), service);
         Assert.assertTrue(service.contains("resource function get assignment(string projectCode, int seq) " +
                 "returns AssignmentObject?|error {"), service);
