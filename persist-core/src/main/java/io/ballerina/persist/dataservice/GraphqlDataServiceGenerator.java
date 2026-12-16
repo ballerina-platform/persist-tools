@@ -344,6 +344,8 @@ public final class GraphqlDataServiceGenerator implements DataServiceGenerator {
         config.add("cors: dataserviceConfig.serviceConfig.cors");
         config.add("maxQueryDepth: dataserviceConfig.serviceConfig.maxQueryDepth");
         config.add("queryComplexityConfig: {maxComplexity: dataserviceConfig.serviceConfig.maxQueryComplexity}");
+        // A document sent again, such as one that takes its values as variables, is then not parsed and checked again.
+        config.add("documentCacheConfig: {maxSize: 100}");
         if (auth || !toOneRelations().isEmpty()) {
             config.add("contextInit: dataserviceInitContext");
         }

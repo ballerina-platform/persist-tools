@@ -38,6 +38,7 @@ final readonly & map<dsGraphql:RelationScopes> dataserviceAssignmentRelations = 
     cors: dataserviceConfig.serviceConfig.cors,
     maxQueryDepth: dataserviceConfig.serviceConfig.maxQueryDepth,
     queryComplexityConfig: {maxComplexity: dataserviceConfig.serviceConfig.maxQueryComplexity},
+    documentCacheConfig: {maxSize: 100},
     contextInit: dataserviceInitContext,
     validation: false
 }
