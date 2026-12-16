@@ -10,19 +10,19 @@ import ballerina/time;
 # A reading, with a field of each type.
 public isolated service class ReadingObject {
     private final readonly & Reading row;
-    private final string dayText;
-    private final string atText;
-    private final string localTimeText;
-    private final string instantText;
-    private final string? endDayText;
+    private final string _dayText;
+    private final string _atText;
+    private final string _localTimeText;
+    private final string _instantText;
+    private final string? _endDayText;
 
     isolated function init(Reading row) {
         self.row = row.cloneReadOnly();
-        self.dayText = dataservice:dateToString(row.day);
-        self.atText = dataservice:timeOfDayToString(row.at);
-        self.localTimeText = dataservice:civilToString(row.localTime);
-        self.instantText = dataservice:utcToString(row.instant);
-        self.endDayText = let time:Date? value = row.endDay in value is () ? () : dataservice:dateToString(value);
+        self._dayText = dataservice:dateToString(row.day);
+        self._atText = dataservice:timeOfDayToString(row.at);
+        self._localTimeText = dataservice:civilToString(row.localTime);
+        self._instantText = dataservice:utcToString(row.instant);
+        self._endDayText = let time:Date? value = row.endDay in value is () ? () : dataservice:dateToString(value);
     }
 
     # The `id` field of `Reading`
@@ -54,23 +54,23 @@ public isolated service class ReadingObject {
 
     # The `day` field of `Reading`, as an ISO 8601 date
     # + return - The value
-    isolated resource function get day() returns string => self.dayText;
+    isolated resource function get day() returns string => self._dayText;
 
     # The `at` field of `Reading`, as an ISO 8601 time
     # + return - The value
-    isolated resource function get at() returns string => self.atText;
+    isolated resource function get at() returns string => self._atText;
 
     # The `localTime` field of `Reading`, as an ISO 8601 date-time without an offset
     # + return - The value
-    isolated resource function get localTime() returns string => self.localTimeText;
+    isolated resource function get localTime() returns string => self._localTimeText;
 
     # The `instant` field of `Reading`, as an ISO 8601 date-time in UTC
     # + return - The value
-    isolated resource function get instant() returns string => self.instantText;
+    isolated resource function get instant() returns string => self._instantText;
 
     # The `endDay` field of `Reading`, as an ISO 8601 date
     # + return - The value
-    isolated resource function get endDay() returns string? => self.endDayText;
+    isolated resource function get endDay() returns string? => self._endDayText;
 
     # The `payload` field of `Reading`, as a base64 string
     # + return - The value

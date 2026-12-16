@@ -1404,8 +1404,9 @@ public final class GraphqlDataServiceGenerator implements DataServiceGenerator {
         return field.conversion().isPresent() && field.conversion().get() != ServiceField.Conversion.BYTES;
     }
 
+    // The underscore keeps the name apart from the prefetch methods of the object.
     private static String textField(ServiceField field) {
-        return unescape(field.name()) + "Text";
+        return "_" + unescape(field.name()) + "Text";
     }
 
     private ExposedEntity target(ExposedRelation relation) {

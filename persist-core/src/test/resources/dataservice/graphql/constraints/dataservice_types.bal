@@ -10,11 +10,11 @@ import ballerina/time;
 # A document.
 public isolated service class DocumentObject {
     private final readonly & Document row;
-    private final string issuedOnText;
+    private final string _issuedOnText;
 
     isolated function init(Document row) {
         self.row = row.cloneReadOnly();
-        self.issuedOnText = dataservice:dateToString(row.issuedOn);
+        self._issuedOnText = dataservice:dateToString(row.issuedOn);
     }
 
     # The `id` field of `Document`
@@ -27,7 +27,7 @@ public isolated service class DocumentObject {
 
     # The `issuedOn` field of `Document`, as an ISO 8601 date
     # + return - The value
-    isolated resource function get issuedOn() returns string => self.issuedOnText;
+    isolated resource function get issuedOn() returns string => self._issuedOnText;
 
     # The `pages` field of `Document`
     # + return - The value
