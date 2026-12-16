@@ -137,9 +137,11 @@ isolated function transformInputToDepartmentInsert(DepartmentInsertInput value) 
 # An employee.
 public isolated service class EmployeeObject {
     private final readonly & Employee row;
+    private final string _hiredOnText;
 
     isolated function init(Employee row) {
         self.row = row.cloneReadOnly();
+        self._hiredOnText = dataservice:dateToString(row.hiredOn);
     }
 
     # The `id` field of `Employee`
@@ -156,7 +158,7 @@ public isolated service class EmployeeObject {
 
     # The `hiredOn` field of `Employee`, as an ISO 8601 date
     # + return - The value
-    isolated resource function get hiredOn() returns string => dataservice:dateToString(self.row.hiredOn);
+    isolated resource function get hiredOn() returns string => self._hiredOnText;
 
     # The key of the related 'Department'.
     # + return - The value
@@ -215,9 +217,11 @@ public type EmployeeList record {
 # An employee, as a related record: its own fields and no relation fields.
 public isolated service class EmployeeRelatedObject {
     private final readonly & Employee row;
+    private final string _hiredOnText;
 
     isolated function init(Employee row) {
         self.row = row.cloneReadOnly();
+        self._hiredOnText = dataservice:dateToString(row.hiredOn);
     }
 
     # The `id` field of `Employee`
@@ -234,7 +238,7 @@ public isolated service class EmployeeRelatedObject {
 
     # The `hiredOn` field of `Employee`, as an ISO 8601 date
     # + return - The value
-    isolated resource function get hiredOn() returns string => dataservice:dateToString(self.row.hiredOn);
+    isolated resource function get hiredOn() returns string => self._hiredOnText;
 
     # The key of the related 'Department'.
     # + return - The value

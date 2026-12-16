@@ -285,6 +285,17 @@ public class GraphqlDataServiceGeneratorTest {
         Assert.assertTrue(types.contains("@graphql:ResourceConfig {prefetchMethodName: \"prefetchOwner2\"}"), types);
     }
 
+    @Test
+    public void testTextFieldsDifferFromPrefetchMethods() throws BalException, IOException {
+        String types = fromModel("import ballerina/time;\n\n@dataservice:Expose\ntype Note record {|\n" +
+                "    readonly int id;\n    Page[] pages;\n|};\n\n@dataservice:Expose\ntype Page record {|\n" +
+                "    readonly int id;\n    time:Date prefetch;\n    Note text;\n|};\n", false)
+                .generateTypes().orElseThrow();
+        Assert.assertTrue(types.contains("isolated function prefetchText(graphql:Context ctx) {"), types);
+        Assert.assertFalse(types.contains("private final string prefetchText;"), types);
+        Assert.assertTrue(types.contains("get prefetch() returns string => self._prefetchText;"), types);
+    }
+
     private static GraphqlDataServiceGenerator fromModel(String model, boolean auth)
             throws IOException, BalException {
         Path modelPath = Files.createTempDirectory("graphql-model").resolve("model.bal");

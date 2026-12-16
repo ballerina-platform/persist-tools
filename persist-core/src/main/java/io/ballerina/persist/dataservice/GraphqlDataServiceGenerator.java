@@ -1183,10 +1183,7 @@ public final class GraphqlDataServiceGenerator implements DataServiceGenerator {
         out.append(NEWLINE);
         appendEntityDoc(out, entity, n);
         out.append("public isolated service class ").append(n.object).append(" {").append(NEWLINE);
-        out.append("    private final readonly & ").append(n.entity).append(" row;").append(NEWLINE).append(NEWLINE);
-        out.append("    isolated function init(").append(n.entity).append(" row) {").append(NEWLINE);
-        out.append("        self.row = row.cloneReadOnly();").append(NEWLINE);
-        out.append("    }").append(NEWLINE);
+        appendInit(out, entity, n, imports);
         for (ServiceField field : returned(entity)) {
             appendFieldResolver(out, entity, n, field, imports);
         }
@@ -1357,10 +1354,7 @@ public final class GraphqlDataServiceGenerator implements DataServiceGenerator {
         out.append(NEWLINE).append("# ").append(capitalize(n.article)).append(" ").append(n.words)
                 .append(", as a related record: its own fields and no relation fields.").append(NEWLINE);
         out.append("public isolated service class ").append(n.relatedObject).append(" {").append(NEWLINE);
-        out.append("    private final readonly & ").append(n.entity).append(" row;").append(NEWLINE).append(NEWLINE);
-        out.append("    isolated function init(").append(n.entity).append(" row) {").append(NEWLINE);
-        out.append("        self.row = row.cloneReadOnly();").append(NEWLINE);
-        out.append("    }").append(NEWLINE);
+        appendInit(out, entity, n, imports);
         for (ServiceField field : returned(entity)) {
             appendFieldResolver(out, entity, n, field, imports);
         }
@@ -1375,6 +1369,44 @@ public final class GraphqlDataServiceGenerator implements DataServiceGenerator {
             out.append("    boolean hasMore;").append(NEWLINE);
             out.append("};").append(NEWLINE);
         }
+    }
+
+    // A date or time field is turned into its string once, here, so that its getter only reads a field of the
+    // object. ballerina/graphql then runs such a getter in the strand of its parent.
+    private static void appendInit(StringBuilder out, ExposedEntity entity, Names n, Set<String> imports) {
+        List<ServiceField> converted = returned(entity).stream().filter(GraphqlDataServiceGenerator::isTime)
+                .toList();
+        out.append("    private final readonly & ").append(n.entity).append(" row;").append(NEWLINE);
+        for (ServiceField field : converted) {
+            out.append("    private final ").append(field.wireType()).append(" ").append(textField(field)).append(";")
+                    .append(NEWLINE);
+        }
+        out.append(NEWLINE);
+        out.append("    isolated function init(").append(n.entity).append(" row) {").append(NEWLINE);
+        out.append("        self.row = row.cloneReadOnly();").append(NEWLINE);
+        for (ServiceField field : converted) {
+            imports.add(DATASERVICE_IMPORT);
+            String convert = field.conversion().get().toStringFunction();
+            String access = "row." + field.name();
+            out.append("        self.").append(textField(field)).append(" = ");
+            if (field.nilable()) {
+                imports.add("import ballerina/time;");
+                out.append("let ").append(field.persistType()).append(" value = ").append(access)
+                        .append(" in value is () ? () : ").append(convert).append("(value);").append(NEWLINE);
+            } else {
+                out.append(convert).append("(").append(access).append(");").append(NEWLINE);
+            }
+        }
+        out.append("    }").append(NEWLINE);
+    }
+
+    private static boolean isTime(ServiceField field) {
+        return field.conversion().isPresent() && field.conversion().get() != ServiceField.Conversion.BYTES;
+    }
+
+    // The underscore keeps the name apart from the prefetch methods of the object.
+    private static String textField(ServiceField field) {
+        return "_" + unescape(field.name()) + "Text";
     }
 
     private ExposedEntity target(ExposedRelation relation) {
@@ -1407,7 +1439,7 @@ public final class GraphqlDataServiceGenerator implements DataServiceGenerator {
         return "float".equals(field.type());
     }
 
-    // A nullable date, time or byte[] field is read into a variable, since a field access cannot be narrowed.
+    // A nullable byte[] field is read into a variable, since a field access cannot be narrowed.
     private static void appendFieldResolver(StringBuilder out, ExposedEntity entity, Names n, ServiceField field,
                                             Set<String> imports) {
         out.append(NEWLINE).append("    # ").append(fieldDoc(field, entity, n)).append(NEWLINE);
@@ -1434,14 +1466,15 @@ public final class GraphqlDataServiceGenerator implements DataServiceGenerator {
             out.append(" => ").append(access).append(";").append(NEWLINE);
             return;
         }
+        if (isTime(field)) {
+            out.append(" => self.").append(textField(field)).append(";").append(NEWLINE);
+            return;
+        }
         imports.add(DATASERVICE_IMPORT);
         String convert = field.conversion().get().toStringFunction();
         if (!field.nilable()) {
             out.append(" => ").append(convert).append("(").append(access).append(");").append(NEWLINE);
             return;
-        }
-        if (field.type().startsWith("time:")) {
-            imports.add("import ballerina/time;");
         }
         out.append(" {").append(NEWLINE);
         out.append("        ").append(field.persistType()).append(" value = ").append(access).append(";")

@@ -319,7 +319,8 @@ public class ToolingDataServiceTest {
                 .contains("configurable dsGraphql:Config dataserviceConfig = {};"));
         String types = Files.readString(project.resolve("generated").resolve(TYPES));
         Assert.assertTrue(types.contains("public isolated service class EmployeeObject {"), types);
-        Assert.assertTrue(types.contains("returns string => dataservice:dateToString(self.row.hiredOn);"), types);
+        Assert.assertTrue(types.contains("self._hiredOnText = dataservice:dateToString(row.hiredOn);"), types);
+        Assert.assertTrue(types.contains("returns string => self._hiredOnText;"), types);
     }
 
     @Test(description = "An invalid field rule fails the build, and a rule without effect is a warning")

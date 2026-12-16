@@ -12,9 +12,13 @@ import ballerina/time;
 # A purchase.
 public isolated service class PurchaseObject {
     private final readonly & Purchase row;
+    private final string _placedOnText;
+    private final string? _shippedAtText;
 
     isolated function init(Purchase row) {
         self.row = row.cloneReadOnly();
+        self._placedOnText = dataservice:dateToString(row.placedOn);
+        self._shippedAtText = let time:Civil? value = row.shippedAt in value is () ? () : dataservice:civilToString(value);
     }
 
     # The `id` field of `Purchase`
@@ -31,14 +35,11 @@ public isolated service class PurchaseObject {
 
     # The `placedOn` field of `Purchase`, as an ISO 8601 date
     # + return - The value
-    isolated resource function get placedOn() returns string => dataservice:dateToString(self.row.placedOn);
+    isolated resource function get placedOn() returns string => self._placedOnText;
 
     # The `shippedAt` field of `Purchase`, as an ISO 8601 date-time without an offset
     # + return - The value
-    isolated resource function get shippedAt() returns string? {
-        time:Civil? value = self.row.shippedAt;
-        return value is () ? () : dataservice:civilToString(value);
-    }
+    isolated resource function get shippedAt() returns string? => self._shippedAtText;
 
     # The `note` field of `Purchase`
     # + return - The value
@@ -79,9 +80,13 @@ public type PurchaseList record {
 # A purchase, as a related record: its own fields and no relation fields.
 public isolated service class PurchaseRelatedObject {
     private final readonly & Purchase row;
+    private final string _placedOnText;
+    private final string? _shippedAtText;
 
     isolated function init(Purchase row) {
         self.row = row.cloneReadOnly();
+        self._placedOnText = dataservice:dateToString(row.placedOn);
+        self._shippedAtText = let time:Civil? value = row.shippedAt in value is () ? () : dataservice:civilToString(value);
     }
 
     # The `id` field of `Purchase`
@@ -98,14 +103,11 @@ public isolated service class PurchaseRelatedObject {
 
     # The `placedOn` field of `Purchase`, as an ISO 8601 date
     # + return - The value
-    isolated resource function get placedOn() returns string => dataservice:dateToString(self.row.placedOn);
+    isolated resource function get placedOn() returns string => self._placedOnText;
 
     # The `shippedAt` field of `Purchase`, as an ISO 8601 date-time without an offset
     # + return - The value
-    isolated resource function get shippedAt() returns string? {
-        time:Civil? value = self.row.shippedAt;
-        return value is () ? () : dataservice:civilToString(value);
-    }
+    isolated resource function get shippedAt() returns string? => self._shippedAtText;
 
     # The `note` field of `Purchase`
     # + return - The value
